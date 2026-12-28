@@ -1,0 +1,61 @@
+/* Página de quadrinhos: papel claro, quadros de tinta preta e cortes diagonais por clip-path. */
+.page{--ink:#050609;--paper:#e9e6df;--balloon:#f7f4ec;--gap:7px;--cut:28px;display:grid;gap:var(--gap);padding:10px;border-radius:6px;background:var(--paper);color:var(--ink)}
+.page h2{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(1.3rem,4vw,1.75rem);line-height:1.08;text-wrap:balance}
+/* O título recebe foco só por código, para leitores de tela; não é interativo. */
+.page h2:focus-visible{outline:none}
+.page-head{padding:4px 6px 6px}
+.page-meta{display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;font-family:var(--mono);font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.opening{display:grid;gap:var(--gap);grid-auto-rows:264px}
+.opening.of-2{grid-template-columns:1fr 1fr}
+.opening.of-1{grid-auto-rows:190px}
+.panel{position:relative;min-width:0;animation:panel-in .38s cubic-bezier(.2,.8,.2,1) both}
+.opening .panel:nth-child(2){animation-delay:.25s}
+.finale{animation-delay:.5s}
+@keyframes panel-in{from{opacity:0;transform:translateY(10px) scale(1.02)}to{opacity:1;transform:none}}
+.frame{position:absolute;inset:0;overflow:hidden;background:var(--ink)}
+.frame svg{display:block;width:100%;height:100%}
+/* Retícula de impressão e vinheta. */
+.frame::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 2.5px var(--ink);
+  background:radial-gradient(circle,rgba(0,0,0,.24) 0 .8px,transparent 1.1px) 0 0/4px 4px,radial-gradient(90% 90% at 50% 45%,transparent 45%,rgba(0,0,0,.55))}
+.of-2 .panel:first-child .frame{right:calc(var(--cut)/-2);clip-path:polygon(0 0,100% 0,calc(100% - var(--cut)) 100%,0 100%)}
+.of-2 .panel:last-child .frame{left:calc(var(--cut)/-2);clip-path:polygon(var(--cut) 0,100% 0,100% 100%,0 100%)}
+
+/* Letreiramento: narração no alto, falas e pensamentos embaixo. */
+.lettering{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px 12px 12px;pointer-events:none}
+.of-2 .panel:last-child .lettering{padding-left:24px}
+.page .caption,.page .speech,.page .thought{margin:0;font-size:.8rem;line-height:1.32;font-weight:500;color:var(--ink)}
+.page .caption{background:var(--balloon);border:2px solid var(--ink);padding:5px 9px;box-shadow:3px 3px 0 var(--ink)}
+.page .story{font-size:.86rem}
+.page .story+.caption{margin-top:auto;align-self:flex-end}
+.page .speech,.page .thought{position:relative;margin-top:auto;align-self:center;text-align:center;border:2px solid var(--ink);padding:6px 13px}
+.page .speech{background:#fff;border-radius:18px}
+.page .speech::before{content:"";position:absolute;top:-10px;left:50%;border:6px solid transparent;border-top:0;border-bottom:10px solid var(--ink)}
+.page .thought{background:rgba(5,6,9,.88);color:var(--balloon);border-color:var(--balloon);border-radius:3px;font-style:italic}
+.sfx{position:absolute;right:20px;bottom:24%;transform:rotate(-13deg);font-family:var(--display);font-weight:800;font-size:1.6rem;line-height:1;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;text-transform:uppercase}
+
+/* Último quadro: a arte se dissolve na tinta e dá lugar às respostas. */
+.finale{display:grid;grid-template-columns:40% minmax(0,1fr);min-height:290px}
+.finale .frame svg{width:52%;mask-image:linear-gradient(90deg,#000 66%,transparent)}
+.finale .frame::after{background:radial-gradient(circle,rgba(0,0,0,.24) 0 .8px,transparent 1.1px) 0 0/4px 4px}
+.finale .sfx{right:auto;left:20px;bottom:50%}
+.finale-body{position:relative;z-index:1;display:grid;gap:10px;align-content:center;padding:16px 16px 16px 6px;color:var(--balloon)}
+.choices{display:grid;gap:9px}
+.choice{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:center;text-align:left;cursor:pointer;color:var(--ink);background:var(--balloon);border:2px solid var(--ink);border-radius:4px 16px 16px 16px;padding:9px 13px 9px 10px;box-shadow:0 0 0 1.5px var(--balloon);transition:transform .15s,background .15s,color .15s}
+.choice:hover:not(:disabled),.choice:focus-visible{background:var(--ink);color:var(--balloon);transform:translateX(4px)}
+.choice:focus-visible,.page .btn:focus-visible{outline:3px solid var(--balloon);outline-offset:3px}
+.choice:disabled{opacity:.5;cursor:not-allowed}
+.choice .n{width:26px;height:26px;display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:.85rem;border:2px solid currentColor;border-radius:50%}
+.choice .t{font-weight:600;font-size:.92rem;line-height:1.3}
+.choice .sub{display:block;margin-top:2px;font-family:var(--mono);font-size:.72rem;opacity:.75}
+.rolling{display:grid;justify-items:center;gap:10px;padding:20px 0;font-family:var(--mono);font-size:.85rem}
+.page .btn{justify-self:start;background:var(--balloon);color:var(--ink);border:2px solid var(--ink);border-radius:4px 16px 16px 16px;box-shadow:0 0 0 1.5px var(--balloon)}
+@media (max-width:640px){
+  .page{padding:7px}
+  .opening.of-2{grid-template-columns:minmax(0,1fr);grid-auto-rows:216px}
+  .of-2 .panel .frame{inset:0!important;clip-path:none!important}
+  .of-2 .panel:last-child .lettering{padding-left:12px}
+  .opening .speech,.opening .thought{align-self:flex-start;max-width:46%}
+  .finale{grid-template-columns:minmax(0,1fr);grid-template-rows:190px auto}
+  .finale .frame svg{width:100%;height:210px;mask-image:linear-gradient(#000 72%,transparent)}
+  .finale-body{padding:4px 12px 14px}
+}

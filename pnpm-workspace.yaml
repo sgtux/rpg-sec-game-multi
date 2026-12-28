@@ -1,0 +1,4 @@
+# Os dois já trazem binários prontos; os scripts de instalação não são necessários.
+allowBuilds:
+  esbuild: false
+  msgpackr-extract: false

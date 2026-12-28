@@ -1,0 +1,14 @@
+@property --accent{syntax:'<color>';inherits:true;initial-value:#a0acc0}
+:root{
+  --bg:#0c1017;--panel:#141a25;--panel-2:#1a2231;--line:#252f43;--fg:#e9eef6;--muted:#8f9cb4;
+  --accent:#a0acc0;--cyan:#40e0ff;--mag:#ff428c;--gold:#f2b84b;--heat:#ff6a4a;--ok:#46d6a4;
+  --display:'Syne','Trebuchet MS',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;transition:--accent .9s ease;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55;min-height:100%}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

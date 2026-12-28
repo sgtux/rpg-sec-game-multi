@@ -1,0 +1,58 @@
+import { useCallback, useEffect, useRef } from 'react';
+import type { ChatLine, CityGateway } from '@/application/ports/CityGateway';
+import type { GameCatalog } from '@/domain/entities/GameCatalog';
+import type { Npc, WorldMap } from '@/domain/entities/World';
+import { CatalogContext } from './CatalogContext';
+import { CityScreen } from './city/CityScreen';
+import { useCity } from './hooks/useCity';
+import { Intro } from './scenes/Intro';
+import { moralColor } from './theme/moralColor';
+import type { WorldHandle } from './world/WorldView';
+
+interface Props {
+  gateway: CityGateway;
+  catalog: GameCatalog;
+  map: WorldMap;
+  npcs: Npc[];
+}
+
+export function App({ gateway, catalog, map, npcs }: Props) {
+  const worldRef = useRef<WorldHandle>(null);
+  const showLine = useCallback((line: ChatLine) => worldRef.current?.showLine(line), []);
+  const city = useCity(gateway, showLine);
+  const { connection, game } = city;
+  const moral = game?.moral ?? 0;
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--accent', `rgb(${moralColor(moral).join(',')})`);
+  }, [moral]);
+
+  return (
+    <CatalogContext value={catalog}>
+      {connection && game && (
+        <CityScreen
+          connection={connection}
+          game={game}
+          map={map}
+          npcs={npcs}
+          lines={city.lines}
+          rollingSkill={city.rollingSkill}
+          worldRef={worldRef}
+          onGoToNpc={(npc, running) => worldRef.current?.goToNpc(npc, running)}
+          onChoose={city.choose}
+          onProceed={city.proceed}
+          onLeave={city.leave}
+        />
+      )}
+      <Intro
+        hidden={connection !== null && game !== null}
+        lobby={city.lobby}
+        notice={city.notice}
+        savedGame={city.savedGame}
+        onStart={(input) => void city.enter(input)}
+        onContinue={() => void city.enter()}
+        onRetry={() => void city.check()}
+      />
+    </CatalogContext>
+  );
+}
