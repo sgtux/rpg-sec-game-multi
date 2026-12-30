@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatLine, CityConnection, CityGateway, DisconnectReason } from '@/application/ports/CityGateway';
 import type { NewGameInput } from '@/application/usecases/startGame';
+import type { CrisisView } from '@/domain/entities/Crisis';
 import type { GameState } from '@/domain/entities/GameState';
 import type { SkillId } from '@/domain/entities/Skill';
 import { prefersReducedMotion } from '../theme/reducedMotion';
@@ -26,6 +27,7 @@ export function useCity(gateway: CityGateway, onLine: (line: ChatLine) => void) 
   const [connection, setConnection] = useState<CityConnection | null>(null);
   const [game, setGame] = useState<GameState | null>(null);
   const [lines, setLines] = useState<LoggedLine[]>([]);
+  const [crisis, setCrisis] = useState<CrisisView | null>(null);
   const [rollingSkill, setRollingSkill] = useState<SkillId | null>(null);
   const waitingChoice = useRef(false);
   const rollTimer = useRef<number | undefined>(undefined);
@@ -54,6 +56,7 @@ export function useCity(gateway: CityGateway, onLine: (line: ChatLine) => void) 
     setConnection(null);
     setGame(null);
     setLines([]);
+    setCrisis(null);
   }, []);
 
   const receiveGame = useCallback((next: GameState) => {
@@ -85,6 +88,7 @@ export function useCity(gateway: CityGateway, onLine: (line: ChatLine) => void) 
             setLines((previous) => [...previous, logged].slice(-MAX_LINES));
             onLineRef.current(line);
           },
+          onCrisis: setCrisis,
           onDisconnect: (reason) => {
             reset();
             setNotice(NOTICES[reason]);
@@ -123,5 +127,5 @@ export function useCity(gateway: CityGateway, onLine: (line: ChatLine) => void) 
     reset();
   }, [connection, game, reset]);
 
-  return { lobby, notice, savedGame, connection, game, lines, rollingSkill, check, enter, choose, proceed, leave };
+  return { lobby, notice, savedGame, connection, game, lines, crisis, rollingSkill, check, enter, choose, proceed, leave };
 }

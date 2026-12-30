@@ -11,7 +11,7 @@ export type Ground = 'grass' | 'path' | 'road' | 'wood' | 'tile' | 'metal' | 'co
 /** Objetos que ocupam o bloco e impedem a passagem. */
 export type SolidObject =
   | 'wall' | 'tree' | 'bush' | 'desk' | 'server' | 'bookshelf' | 'counter' | 'reception' | 'plant'
-  | 'lamp' | 'crate' | 'arcade' | 'whiteboard' | 'fountain' | 'table' | 'sofa' | 'sign';
+  | 'cart' | 'lamp' | 'crate' | 'arcade' | 'whiteboard' | 'fountain' | 'table' | 'sofa' | 'sign';
 
 export interface Place {
   name: string;
@@ -39,7 +39,8 @@ export interface WorldMap {
 export const OUTFIT_IDS = ['capuz', 'jaqueta', 'social', 'colete', 'moletom', 'terno'] as const;
 export type OutfitId = (typeof OUTFIT_IDS)[number];
 /** Uniformes de NPCs, que o jogador não pode escolher. */
-export type UniformId = 'recepcaoBanco' | 'recepcaoClinica' | 'segurancaBanco' | 'segurancaClinica';
+export type UniformId = 'recepcaoBanco' | 'recepcaoClinica' | 'segurancaBanco' | 'segurancaClinica'
+  | 'juridico' | 'financas' | 'conselho' | 'lanchonete' | 'ambulante' | 'fliperama' | 'tecnologia';
 export type LookId = OutfitId | UniformId;
 
 export interface Npc {
@@ -51,6 +52,14 @@ export interface Npc {
   outfit: LookId;
   /** Situações que este personagem pode apresentar. */
   cardIds: string[];
+  /** Loja que atende, no lugar das situações. */
+  shopId?: string;
+  /** Vende algo que recupera a energia por pouco dinheiro. */
+  sellsFood?: true;
+  /** Oferece atalhos desonestos: o guia não sugere. */
+  isTempter?: true;
+  /** Cargo mínimo para ser recebido, com a resposta dada a quem ainda não chegou lá. */
+  access?: { minLevel: number; refusal: string };
   /** Dito quando o jogador volta antes de falar com outra pessoa. */
   busyLine: string;
 }

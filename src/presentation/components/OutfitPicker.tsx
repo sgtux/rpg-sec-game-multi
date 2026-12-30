@@ -1,24 +1,12 @@
-import { useEffect, useState } from 'react';
 import { OUTFIT_IDS, type OutfitId } from '@/domain/entities/World';
+import { usePortraits } from '../hooks/usePortraits';
 
 const LABELS: Record<OutfitId, string> = {
   capuz: 'Capuz', jaqueta: 'Jaqueta', social: 'Social', colete: 'Colete', moletom: 'Moletom', terno: 'Terno',
 };
 
 export function OutfitPicker({ value, onChange }: { value: OutfitId; onChange: (outfit: OutfitId) => void }) {
-  const [portraits, setPortraits] = useState<Partial<Record<OutfitId, string>>>({});
-
-  // O 3D é baixado à parte. Sem ele, a escolha continua funcionando pelo nome.
-  useEffect(() => {
-    let active = true;
-    import('../world/portraits')
-      .then(({ drawPortraits }) => drawPortraits())
-      .then((pictures) => active && setPortraits(pictures))
-      .catch((error: unknown) => console.warn('Sem retratos das aparências:', error));
-    return () => {
-      active = false;
-    };
-  }, []);
+  const portraits = usePortraits();
 
   return (
     <fieldset className="origins outfits">

@@ -3,6 +3,7 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { LookId, Position } from '@/domain/entities/World';
 import { distance, RUN_SPEED } from '@/domain/services/movement';
 import { CharacterModel } from './characterModel';
+import { isPlayful } from './style';
 
 const BALLOON_MS = 5000;
 /**
@@ -66,7 +67,7 @@ export class Actor {
     element.append(this.balloon, this.marker, label);
     this.tag = new CSS2DObject(element);
     this.tag.center.set(0.5, 1);
-    this.tag.position.y = 1.86;
+    this.tag.position.y = isPlayful() ? 2.08 : 1.86;
     this.root.add(this.tag);
     scene.add(this.root);
   }

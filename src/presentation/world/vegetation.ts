@@ -6,6 +6,7 @@ import { BORDER, groundAt } from './ground';
 import { grassMaterial } from './materials';
 import { Model } from './Model';
 import { hash, sequence } from './noise';
+import { isPlayful } from './style';
 
 interface Blob {
   center: Vector3;
@@ -65,8 +66,33 @@ function addCore(model: Model, blobs: Blob[], color: string) {
 
 const blob = (x: number, y: number, z: number, radius: number): Blob => ({ center: new Vector3(x, y, z), radius });
 
+/** Copa de bolas lisas, como num desenho. */
+function puffs(model: Model, blobs: Blob[], colors: string[]): Model {
+  blobs.forEach(({ center, radius }, i) =>
+    model.ball('leaf', colors[i % colors.length], radius * 1.08, [center.x, center.y, center.z]));
+  return model;
+}
+
+/** Bolinhas espalhadas na superfície: frutas ou flores. */
+function sprinkle(model: Model, { center, radius }: Blob, count: number, size: number, colors: string[]): Model {
+  for (let i = 0; i < count; i++) {
+    const angle = i * 2.399963;
+    const height = 0.75 - (i / count) * 0.95;
+    const ring = Math.sqrt(1 - height * height) * radius * 1.08;
+    model.ball('leaf', colors[i % colors.length], size, [
+      center.x + Math.cos(angle) * ring, center.y + height * radius * 1.08, center.z + Math.sin(angle) * ring,
+    ]);
+  }
+  return model;
+}
+
 export function treeModel(): Model {
   const blobs = [blob(0, 2.5, 0, 0.72), blob(0.52, 2.1, 0.2, 0.5), blob(-0.5, 2.15, 0.16, 0.52), blob(0.05, 2.0, -0.5, 0.5), blob(0.1, 1.95, 0.52, 0.46), blob(-0.15, 3.05, -0.08, 0.44)];
+  if (isPlayful()) {
+    const model = new Model({ exact: true }).tube('matte', '#b8794a', 0.2, 0.13, 1.9, [0, 0, 0], 14);
+    puffs(model, blobs, ['#6cc551', '#7dd15f', '#5fba4a', '#74cb58']);
+    return sprinkle(model, blobs[0], 9, 0.085, ['#ff6b6b']);
+  }
   const model = new Model()
     .tube('matte', '#3d2c20', 0.17, 0.1, 1.9, [0, 0, 0], 10)
     .tube('matte', '#3d2c20', 0.27, 0.13, 0.22, [0, 0, 0], 8)
@@ -78,6 +104,10 @@ export function treeModel(): Model {
 
 export function bushModel(): Model {
   const blobs = [blob(0, 0.36, 0, 0.36), blob(0.24, 0.28, 0.12, 0.26), blob(-0.25, 0.28, 0.08, 0.27), blob(0.02, 0.28, -0.22, 0.27)];
+  if (isPlayful()) {
+    const model = puffs(new Model({ exact: true }), blobs, ['#6cc551', '#7dd15f', '#5fba4a']);
+    return sprinkle(model, blobs[0], 10, 0.055, ['#ff8fc7', '#ffffff', '#ffd94d']);
+  }
   const model = new Model();
   addCore(model, blobs, '#12200e');
   model.addRaw('leaf', foliage(blobs, 800, 0.085, '#1f3d17', '#5f8a3a', 302));
@@ -91,6 +121,13 @@ export function bushModel(): Model {
 
 export function pottedPlantModel(): Model {
   const blobs = [blob(0, 0.95, 0, 0.25), blob(0.14, 0.78, 0.08, 0.2), blob(-0.14, 0.76, 0.02, 0.2)];
+  if (isPlayful()) {
+    const model = new Model({ exact: true })
+      .tube('matte', '#ff9f5a', 0.15, 0.21, 0.36, [0, 0, 0])
+      .tube('matte', '#ffb87d', 0.225, 0.225, 0.05, [0, 0.34, 0])
+      .tube('matte', '#7a4a2b', 0.19, 0.19, 0.02, [0, 0.38, 0]);
+    return puffs(model, blobs, ['#6cc551', '#7dd15f', '#5fba4a']);
+  }
   const model = new Model()
     .tube('matte', '#8c4a35', 0.15, 0.21, 0.36, [0, 0, 0])
     .tube('matte', '#a55c43', 0.225, 0.225, 0.05, [0, 0.34, 0])
@@ -117,8 +154,8 @@ function tuftGeometry(): BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
-  const root = new Color('#1c2b10');
-  const tip = new Color('#6d8338');
+  const root = new Color(isPlayful() ? '#6fbf48' : '#1c2b10');
+  const tip = new Color(isPlayful() ? '#c5f28c' : '#6d8338');
   for (let i = 0; i < 6; i++) {
     const angle = random() * Math.PI;
     const x = (random() - 0.5) * 0.22;
@@ -141,11 +178,12 @@ function tuftGeometry(): BufferGeometry {
 
 export function createGrass(map: WorldMap): InstancedMesh {
   const tufts: [number, number][] = [];
+  const density = isPlayful() ? { inside: 5, outside: 2 } : { inside: 18, outside: 6 };
   for (let y = -BORDER; y < map.height + BORDER; y++) {
     for (let x = -BORDER; x < map.width + BORDER; x++) {
       if (groundAt(map, x, y) !== 'grass') continue;
       const inside = x >= 0 && y >= 0 && x < map.width && y < map.height;
-      for (let i = 0; i < (inside ? 18 : 6); i++) tufts.push([x + hash(x, y, 510 + i), y + hash(x, y, 540 + i)]);
+      for (let i = 0; i < (inside ? density.inside : density.outside); i++) tufts.push([x + hash(x, y, 510 + i), y + hash(x, y, 540 + i)]);
     }
   }
   const mesh = new InstancedMesh(tuftGeometry(), grassMaterial(), tufts.length);
@@ -157,7 +195,7 @@ export function createGrass(map: WorldMap): InstancedMesh {
     pose.scale.setScalar(0.7 + hash(i, 2, 520) * 0.8);
     pose.updateMatrix();
     mesh.setMatrixAt(i, pose.matrix);
-    mesh.setColorAt(i, tint.setHSL(0.18 + hash(i, 3, 520) * 0.1, 0.3, 0.6 + hash(i, 4, 520) * 0.3));
+    mesh.setColorAt(i, isPlayful() ? tint.set('#ffffff') : tint.setHSL(0.18 + hash(i, 3, 520) * 0.1, 0.3, 0.6 + hash(i, 4, 520) * 0.3));
   });
   mesh.receiveShadow = true;
   return mesh;

@@ -18,5 +18,5 @@ export function closeTerminal(state: GameState, catalog: GameCatalog): GameState
   const { scene } = state;
   if (scene.type !== 'terminal' || !scene.session.outcome) return state;
   const card = findCard(catalog, scene.cardId);
-  return resolveChoice(state, card, card.choices[scene.choiceIndex], scene.session.outcome === 'success', null);
+  return resolveChoice(state, catalog, card, card.choices[scene.choiceIndex], scene.session.outcome === 'success', null);
 }

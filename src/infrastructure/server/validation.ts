@@ -1,5 +1,6 @@
 import type { NewGameInput } from '@/application/usecases/startGame';
 import type { OriginId } from '@/domain/entities/Career';
+import { CRISIS_ROLES, type CrisisRole } from '@/domain/entities/Crisis';
 import { OUTFIT_IDS } from '@/domain/entities/World';
 import { GAME_DURATIONS } from '@/domain/rules';
 import type { ClientMessages, EnterOptions } from '../network/protocol';
@@ -46,3 +47,13 @@ export const readString = (value: unknown, key: string): string | null =>
 
 export const readIndex = (value: unknown): number | null =>
   isObject(value) && Number.isInteger(value.index) ? (value.index as number) : null;
+
+export const readRole = (value: unknown): CrisisRole | null =>
+  isObject(value) && oneOf(CRISIS_ROLES, value.role) ? value.role : null;
+
+const MAX_ANSWERS = 60;
+export function readAnswers(value: unknown): number[] | null {
+  if (!isObject(value) || !Array.isArray(value.answers) || value.answers.length > MAX_ANSWERS) return null;
+  const answers: unknown[] = value.answers;
+  return answers.every((answer): answer is number => Number.isInteger(answer) && (answer as number) >= 0) ? answers : null;
+}

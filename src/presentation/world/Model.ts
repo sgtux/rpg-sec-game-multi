@@ -4,6 +4,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Finish } from './materials';
+import { cheer, isPlayful } from './style';
 
 type Triple = [x: number, y: number, z: number];
 
@@ -18,13 +19,21 @@ interface Placement {
 /** Junta formas simples, já coloridas, numa malha por acabamento. */
 export class Model {
   private readonly parts = new Map<Finish, BufferGeometry[]>();
+  private readonly isCheerful: boolean;
+
+  /** No visual infantil as cores são avivadas, a menos que já venham prontas em `exact`. */
+  constructor({ exact = false } = {}) {
+    this.isCheerful = isPlayful() && !exact;
+  }
 
   add(finish: Finish, color: string, geometry: BufferGeometry, { at, turn, scale, power = 1 }: Placement = {}): this {
     const part = geometry.index ? geometry.toNonIndexed() : geometry;
     if (scale) part.scale(...scale);
     if (turn) part.rotateX(turn[0]).rotateZ(turn[2]).rotateY(turn[1]);
     if (at) part.translate(...at);
-    const { r, g, b } = new Color(color).multiplyScalar(power);
+    const { r, g, b } = this.isCheerful
+      ? cheer(color).multiplyScalar(power)
+      : new Color(color).multiplyScalar(power);
     const count = part.getAttribute('position').count;
     const colors = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) colors.set([r, g, b], i * 3);

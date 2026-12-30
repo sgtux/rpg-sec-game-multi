@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { MAX_CHAT_LENGTH } from '@/application/city/City';
 import type { LoggedLine } from '../hooks/useCity';
 
@@ -24,7 +24,7 @@ export function Chat({ lines, onSay }: { lines: LoggedLine[]; onSay: (text: stri
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (text.trim()) onSay(text);
     setText('');

@@ -50,6 +50,14 @@ const showCard = (state: Character, card: Card): GameState => ({
   scene: { type: 'card', cardId: card.id },
 });
 
+/** Consequência agendada que já venceu, já aberta; null se não houver. */
+export function drawScheduled(state: Character, catalog: GameCatalog): GameState | null {
+  const due = state.scheduled.find(({ week }) => week <= state.week);
+  if (!due) return null;
+  const scheduled = state.scheduled.filter((entry) => entry !== due);
+  return showCard({ ...state, scheduled }, findCard(catalog, due.cardId));
+}
+
 /** Evento especial cuja condição acabou de ser atendida, já aberto; null se não houver. */
 export function drawEvent(state: Character, catalog: GameCatalog): GameState | null {
   const event = catalog.cards.find(

@@ -2,17 +2,18 @@ import { CanvasTexture, Group, Mesh, PlaneGeometry, SRGBColorSpace } from 'three
 import type { Place, WorldMap } from '@/domain/entities/World';
 import { finishMaterials, signMaterial } from './materials';
 import { Model } from './Model';
+import { isPlayful } from './style';
 
 const WIDTH = 2.3;
 const HEIGHT = 0.92;
 const POST = 1.5;
 const PIXELS = 1024;
-const FONT = 'IBM Plex Sans';
+const fontName = () => (isPlayful() ? 'Fredoka' : 'IBM Plex Sans');
 
 /** Escreve no maior tamanho que couber na largura. */
 function write(context: CanvasRenderingContext2D, text: string, size: number, y: number) {
   const { width } = context.canvas;
-  const fontOf = (pixels: number) => `600 ${pixels}px "${FONT}", system-ui, sans-serif`;
+  const fontOf = (pixels: number) => `600 ${pixels}px "${fontName()}", system-ui, sans-serif`;
   context.font = fontOf(size);
   const fit = Math.min(1, (width * 0.88) / context.measureText(text).width);
   context.font = fontOf(size * fit);
@@ -29,21 +30,21 @@ function signTexture({ name, description }: Place, color: string): CanvasTexture
   texture.anisotropy = 8;
   const draw = () => {
     const { width, height } = canvas;
-    context.fillStyle = '#10151f';
+    context.fillStyle = isPlayful() ? '#25225a' : '#10151f';
     context.fillRect(0, 0, width, height);
     context.fillStyle = color;
     context.fillRect(0, height - 22, width, 22);
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.fillStyle = '#ffffff';
-    write(context, name.toUpperCase(), 172, height * 0.33);
-    context.fillStyle = color;
+    write(context, isPlayful() ? name : name.toUpperCase(), 172, height * 0.33);
+    context.fillStyle = isPlayful() ? '#ffc93c' : color;
     write(context, description, 116, height * 0.71);
     texture.needsUpdate = true;
   };
   draw();
   // A fonte do site pode chegar depois da cena: redesenha quando estiver pronta.
-  document.fonts.load(`600 100px "${FONT}"`).then(draw, () => undefined);
+  document.fonts.load(`600 100px "${fontName()}"`).then(draw, () => undefined);
   return texture;
 }
 

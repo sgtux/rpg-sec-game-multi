@@ -1,7 +1,7 @@
 import type { Effects } from '../entities/Card';
 import type { Change, GameState } from '../entities/GameState';
 import { SKILL_IDS } from '../entities/Skill';
-import { MAX_METER, MAX_SKILL } from '../rules';
+import { MAX_FOCUS, MAX_METER, MAX_SKILL } from '../rules';
 import { clamp } from './math';
 
 /** Limites de cada medidor, na ordem em que as mudanças são exibidas. */
@@ -11,6 +11,8 @@ const METERS = [
   { kind: 'reputation', min: 0, max: MAX_METER },
   { kind: 'heat', min: 0, max: MAX_METER },
   { kind: 'xp', min: 0, max: Infinity },
+  { kind: 'energy', min: 0, max: MAX_METER },
+  { kind: 'focus', min: 0, max: MAX_FOCUS },
 ] as const;
 
 /** Aplica os efeitos e informa apenas o que mudou de fato, já respeitando os limites. */

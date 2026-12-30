@@ -3,7 +3,7 @@ import type { Character } from '../../entities/GameState';
 import type {
   TerminalCheck, TerminalCommandId, TerminalEntry, TerminalObjective, TerminalSession, TerminalTask,
 } from '../../entities/Terminal';
-import { MAX_COMMAND_LENGTH, MAX_TERMINAL_ENTRIES, TERMINAL_BASE_ACTIONS } from '../../rules';
+import { MAX_COMMAND_LENGTH, MAX_TERMINAL_ENTRIES, PREPARE_BONUS, TERMINAL_BASE_ACTIONS } from '../../rules';
 import { itemBonus } from '../choices';
 import type { Command, CommandResult } from './command';
 import { fileCommands } from './files';
@@ -19,8 +19,8 @@ export function findTask(catalog: GameCatalog, id: string): TerminalTask {
   return task;
 }
 
-export const terminalActions = (state: Character, { skill }: TerminalCheck, catalog: GameCatalog) =>
-  TERMINAL_BASE_ACTIONS + state.skills[skill] + itemBonus(state, skill, catalog);
+export const terminalActions = (state: Character, { skill }: TerminalCheck, catalog: GameCatalog, prepared = false) =>
+  TERMINAL_BASE_ACTIONS + (prepared ? PREPARE_BONUS : 0) + state.skills[skill] + itemBonus(state, skill, catalog);
 
 export const openSession = (actionsLeft: number): TerminalSession => ({
   transcript: [{ kind: 'note', text: 'Digite "help" para ver os comandos ou "dica" se travar.' }],

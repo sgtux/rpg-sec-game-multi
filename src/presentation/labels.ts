@@ -1,5 +1,8 @@
+import type { PurchaseBlock } from '@/application/usecases/buy';
+import type { Exercise } from '@/domain/entities/Exercise';
 import type { GameCatalog } from '@/domain/entities/GameCatalog';
 import type { Change } from '@/domain/entities/GameState';
+import type { Pillar } from '@/domain/entities/Lesson';
 import type { SkillId } from '@/domain/entities/Skill';
 import { alignmentOf, type Alignment } from '@/domain/services/career';
 import type { ChoiceBlock } from '@/domain/services/choices';
@@ -11,6 +14,24 @@ export const SKILL_LABELS: Record<SkillId, string> = {
   social: 'Eng. social',
   crypto: 'Criptografia',
   forensics: 'Forense',
+  governance: 'Governança',
+  leadership: 'Liderança',
+  business: 'Negócios',
+};
+
+export const PILLAR_LABELS: Record<Pillar, { name: string; meaning: string }> = {
+  govern: { name: 'Governar', meaning: 'Decidir regras, responsabilidades e quanto risco aceitar.' },
+  identify: { name: 'Identificar', meaning: 'Saber o que existe, o que vale e o que pode dar errado.' },
+  protect: { name: 'Proteger', meaning: 'Dificultar o ataque antes que ele aconteça.' },
+  detect: { name: 'Detectar', meaning: 'Perceber cedo que algo está errado.' },
+  respond: { name: 'Responder', meaning: 'Conter, investigar e comunicar.' },
+  recover: { name: 'Recuperar', meaning: 'Voltar a operar e sair mais forte.' },
+};
+
+export const EXERCISE_LABELS: Record<Exercise['kind'], string> = {
+  budget: 'Exercício: montar um orçamento',
+  risks: 'Exercício: avaliar riscos',
+  briefing: 'Exercício: responder ao conselho',
 };
 
 const ALIGNMENT_LABELS: Record<Alignment, string> = {
@@ -29,6 +50,8 @@ const METER_LABELS = {
   reputation: 'Reputação',
   heat: 'Procurado',
   xp: 'experiência',
+  energy: 'Energia',
+  focus: 'Foco',
 };
 
 export function changeLabel(change: Change, catalog: GameCatalog): string {
@@ -48,5 +71,16 @@ export function choiceBlockLabel(block: ChoiceBlock, catalog: GameCatalog): stri
       return `Reputação ${block.required} ou mais`;
     case 'credits':
       return `Faltam ${formatMoney(block.missing)}`;
+  }
+}
+
+export function purchaseBlockLabel(block: PurchaseBlock, missing: number): string {
+  switch (block) {
+    case 'owned':
+      return 'Já é seu';
+    case 'bought':
+      return 'Volte na próxima semana';
+    case 'credits':
+      return `Faltam ${formatMoney(missing)}`;
   }
 }

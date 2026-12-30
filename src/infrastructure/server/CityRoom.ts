@@ -5,7 +5,7 @@ import type { ChatLine } from '@/application/ports/CityGateway';
 import type { PlayerRepository } from '@/application/ports/PlayerRepository';
 import { REPLACED_CODE } from '../network/protocol';
 import { CitySchema, PlayerSchema } from '../network/schema';
-import { readEnterOptions, readIndex, readMove, readString } from './validation';
+import { readAnswers, readEnterOptions, readIndex, readMove, readRole, readString } from './validation';
 
 /** O token nunca é gravado: só o seu resumo identifica a conta. */
 export const accountIdOf = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -14,6 +14,8 @@ export interface CityRoomOptions {
   createCity: () => City;
   repository: PlayerRepository;
 }
+
+const CRISIS_TICK_MS = 500;
 
 /** Adaptador de rede: traduz mensagens em ações da cidade e publica o resultado. */
 export class CityRoom extends Room<{ state: CitySchema }> {
@@ -29,7 +31,10 @@ export class CityRoom extends Room<{ state: CitySchema }> {
     this.city = createCity();
     this.repository = repository;
 
-    this.onMessage('ready', (client) => this.sendGame(client));
+    this.onMessage('ready', (client) => {
+      this.sendGame(client);
+      client.send('crisis', this.crisisMessage());
+    });
     this.onMessage('move', (client, message: unknown) => {
       const move = readMove(message);
       const visible = this.state.players.get(client.sessionId);
@@ -55,6 +60,38 @@ export class CityRoom extends Room<{ state: CitySchema }> {
       const line = readString(message, 'line');
       if (line) this.changeGame(client, () => this.city.runCommand(client.sessionId, line));
     });
+    this.onMessage('prepare', (client) => {
+      this.changeGame(client, () => this.city.prepare(client.sessionId));
+    });
+    this.onMessage('submit', (client, message: unknown) => {
+      const answers = readAnswers(message);
+      if (answers) this.changeGame(client, () => this.city.submitExercise(client.sessionId, answers));
+    });
+    this.onMessage('buy', (client, message: unknown) => {
+      const productId = readString(message, 'productId');
+      if (productId) this.changeGame(client, () => this.city.buy(client.sessionId, productId));
+    });
+    this.onMessage('crisisJoin', (client, message: unknown) => {
+      const role = readRole(message);
+      const outcome = role && this.city.joinCrisis(client.sessionId, role, Date.now());
+      if (!outcome) return;
+      this.publishCrisis();
+      if (outcome === 'opened') {
+        const name = this.city.players.get(client.sessionId)!.name;
+        this.announce({ text: `${name} abriu uma simulação de crise. Escolha um papel no botão “Crise em grupo”.` });
+      }
+    });
+    this.onMessage('crisisLeave', (client) => {
+      if (this.city.leaveCrisis(client.sessionId)) this.publishCrisis();
+    });
+    this.onMessage('crisisNext', (client) => {
+      this.changeCrisis(() => this.city.nextCrisisPhase(client.sessionId, Date.now()));
+    });
+    this.onMessage('crisisAnswer', (client, message: unknown) => {
+      const index = readIndex(message);
+      if (index !== null) this.changeCrisis(() => this.city.answerCrisis(client.sessionId, index, Date.now()));
+    });
+    this.clock.setInterval(() => this.changeCrisis(() => this.city.tickCrisis(Date.now())), CRISIS_TICK_MS);
     this.onMessage('proceed', (client) => {
       this.changeGame(client, () => this.city.proceed(client.sessionId));
     });
@@ -74,7 +111,7 @@ export class CityRoom extends Room<{ state: CitySchema }> {
 
     if (entry.replaced) {
       this.state.players.delete(entry.replaced.id);
-      this.clients.getById(entry.replaced.id)?.leave(REPLACED_CODE);
+      this.clients.get(entry.replaced.id)?.leave(REPLACED_CODE);
     }
     const visible = new PlayerSchema();
     visible.ack = 0;
@@ -86,7 +123,9 @@ export class CityRoom extends Room<{ state: CitySchema }> {
   }
 
   async onLeave(client: Client) {
+    const wasInCrisis = this.city.isInCrisis(client.sessionId);
     const player = this.city.leave(client.sessionId);
+    if (wasInCrisis) this.publishCrisis();
     this.state.players.delete(client.sessionId);
     if (!player) return;
     this.announce({ text: `${player.name} saiu da cidade.` });
@@ -95,6 +134,28 @@ export class CityRoom extends Room<{ state: CitySchema }> {
 
   private announce(line: ChatLine) {
     this.broadcast('chat', line);
+  }
+
+  private crisisMessage() {
+    return { view: this.city.crisisView(Date.now()) ?? undefined };
+  }
+
+  private publishCrisis() {
+    this.broadcast('crisis', this.crisisMessage());
+    for (const id of this.state.players.keys()) this.publish(id);
+  }
+
+  /** Executa a ação e, se a simulação mudou, avisa todos e entrega as recompensas. */
+  private changeCrisis(action: () => boolean) {
+    const before = new Map([...this.city.players].map(([id, { game }]) => [id, game]));
+    if (!action()) return;
+    this.publishCrisis();
+    for (const client of this.clients) {
+      const player = this.city.players.get(client.sessionId);
+      if (!player || player.game === before.get(client.sessionId)) continue;
+      this.sendGame(client);
+      void this.persist(player);
+    }
   }
 
   private sendGame(client: Client) {
@@ -127,6 +188,6 @@ export class CityRoom extends Room<{ state: CitySchema }> {
     visible.x = player.position.x;
     visible.y = player.position.y;
     visible.heading = player.heading;
-    visible.busy = player.game.scene.type !== 'city';
+    visible.busy = player.game.scene.type !== 'city' || this.city.isInCrisis(id);
   }
 }

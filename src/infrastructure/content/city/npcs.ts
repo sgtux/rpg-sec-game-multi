@@ -4,6 +4,7 @@ import { aprendizadoCards } from '../cards/aprendizado';
 import { conviteCards } from '../cards/convites';
 import { criseCards } from '../cards/crises';
 import { dilemaCards } from '../cards/dilemas';
+import { conselhoCards, continuidadeCards, financasCards, juridicoCards, liderancaCards } from '../cards/gestao';
 import { oportunidadeCards } from '../cards/oportunidades';
 import { portariaBancoCards, portariaClinicaCards } from '../cards/portaria';
 import { recepcaoBancoCards, recepcaoClinicaCards } from '../cards/recepcao';
@@ -22,7 +23,7 @@ export const npcs: Npc[] = [
     position: { x: 12, y: 5 },
     facing: 'down',
     outfit: 'social',
-    cardIds: idsOf(trabalhoCards),
+    cardIds: idsOf(trabalhoCards, liderancaCards),
     busyLine: 'Já falamos nesta semana. Resolva outra coisa na cidade e volte depois.',
   },
   {
@@ -32,7 +33,7 @@ export const npcs: Npc[] = [
     position: { x: 36, y: 6 },
     facing: 'down',
     outfit: 'colete',
-    cardIds: idsOf(criseCards, redeCards),
+    cardIds: idsOf(criseCards, redeCards, continuidadeCards),
     busyLine: 'Por enquanto está tudo no ar. Dê uma volta e passe aqui depois.',
   },
   {
@@ -63,6 +64,7 @@ export const npcs: Npc[] = [
     facing: 'up',
     outfit: 'capuz',
     cardIds: idsOf(tentacaoCards),
+    isTempter: true,
     busyLine: 'Agora não. Circule um pouco e volte.',
   },
   {
@@ -114,5 +116,83 @@ export const npcs: Npc[] = [
     outfit: 'segurancaClinica',
     cardIds: idsOf(portariaClinicaCards),
     busyLine: 'Vou começar a ronda agora. Passe aqui depois.',
+  },
+  {
+    id: 'beatriz',
+    name: 'Beatriz',
+    role: 'Jurídico e privacidade',
+    position: { x: 9, y: 8 },
+    facing: 'down',
+    outfit: 'juridico',
+    cardIds: idsOf(juridicoCards),
+    access: { minLevel: 3, refusal: 'Cuido de contratos e privacidade. Volte quando você for analista.' },
+    busyLine: 'Estou revisando um contrato. Fale com outra pessoa e volte.',
+  },
+  {
+    id: 'otavio',
+    name: 'Otávio',
+    role: 'Diretor financeiro',
+    position: { x: 14, y: 7 },
+    facing: 'down',
+    outfit: 'financas',
+    cardIds: idsOf(financasCards),
+    access: { minLevel: 5, refusal: 'Trato de orçamento com especialistas e gestores. Ainda não é a sua hora.' },
+    busyLine: 'Preciso fechar esta planilha. Passe aqui depois.',
+  },
+  {
+    id: 'helena',
+    name: 'Helena',
+    role: 'Presidente do conselho',
+    position: { x: 39, y: 28 },
+    facing: 'down',
+    outfit: 'conselho',
+    cardIds: idsOf(conselhoCards),
+    access: { minLevel: 6, refusal: 'O conselho recebe quem coordena a área. Vamos conversar quando você chegar lá.' },
+    busyLine: 'Tenho outra reunião agora. Traga novidades na próxima.',
+  },
+  {
+    id: 'jorge',
+    name: 'Seu Jorge',
+    role: 'Carrinho de lanches',
+    position: { x: 26, y: 14 },
+    facing: 'down',
+    outfit: 'ambulante',
+    cardIds: [],
+    shopId: 'carrinho',
+    sellsFood: true,
+    busyLine: '',
+  },
+  {
+    id: 'tereza',
+    name: 'Tereza',
+    role: 'Balcão do café',
+    position: { x: 9, y: 28 },
+    facing: 'up',
+    outfit: 'lanchonete',
+    cardIds: [],
+    shopId: 'cafe',
+    busyLine: '',
+  },
+  {
+    id: 'bia',
+    name: 'Bia',
+    role: 'Lanchonete do fliperama',
+    position: { x: 21, y: 26 },
+    facing: 'right',
+    outfit: 'fliperama',
+    cardIds: [],
+    shopId: 'fliperama',
+    busyLine: '',
+  },
+  {
+    id: 'lia',
+    name: 'Lia',
+    role: 'Livros, cursos e equipamentos',
+    position: { x: 33, y: 28 },
+    facing: 'down',
+    outfit: 'tecnologia',
+    cardIds: [],
+    shopId: 'tecnologia',
+    busyLine: '',
   },
 ];

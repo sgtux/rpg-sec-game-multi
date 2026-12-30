@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { DEFAULT_PLAYER_NAME, MAX_NAME_LENGTH, type NewGameInput } from '@/application/usecases/startGame';
 import type { OriginId } from '@/domain/entities/Career';
 import type { GameState } from '@/domain/entities/GameState';
 import type { OutfitId } from '@/domain/entities/World';
 import { DEFAULT_DURATION, GAME_DURATIONS, type GameDuration } from '@/domain/rules';
 import { useCatalog } from '../CatalogContext';
+import { LayoutSwitch } from '../components/LayoutSwitch';
 import { OutfitPicker } from '../components/OutfitPicker';
 import { ResumeMenu } from '../components/ResumeMenu';
 import type { Lobby } from '../hooks/useCity';
@@ -36,7 +37,7 @@ export function Intro({ hidden, lobby, notice, savedGame, onStart, onContinue, o
     previousView.current = view;
   }, [view]);
 
-  function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     setCreating(false);
     onStart({ playerName: name, originId, maxWeeks, outfit });
@@ -46,16 +47,18 @@ export function Intro({ hidden, lobby, notice, savedGame, onStart, onContinue, o
     <section className="intro" hidden={hidden} aria-label="Início do jogo">
       <div className="intro-in">
         <div>
+          <LayoutSwitch />
           <div className="eyebrow">RPG multiplayer de carreira em segurança digital</div>
           <h1>Código<span>Cinza</span></h1>
         </div>
         <p className="lead">
           Você começa como estagiário de TI numa cidade dividida com outros jogadores. Cada conversa
-          abre uma situação, e cada escolha empurra a sua carreira para um lado.
+          abre uma situação, e cada escolha empurra a sua carreira para um lado, do estágio até CISO, a
+          direção de segurança.
         </p>
         <ul className="how">
-          <li><b>Ande e converse</b>Cada pessoa tem um tipo de problema. Resolver um fecha a semana.</li>
-          <li><b>Habilidades contam</b>Programação, redes, engenharia social, criptografia e forense.</li>
+          <li><b>Ande e converse</b>Cada pessoa tem um tipo de problema. Resolver um fecha a semana, e a explicação vai para o seu caderno.</li>
+          <li><b>Habilidades contam</b>Da programação à liderança. Preparar-se ajuda nos testes, mas cansa: coma algo.</li>
           <li><b>Tudo tem consequência</b>Dinheiro rápido atrai a polícia. Honestidade abre portas.</li>
         </ul>
         {notice && <p className="notice" role="status">{notice}</p>}

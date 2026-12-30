@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent, type KeyboardEvent } from 'react';
 import type { TerminalCheck, TerminalSession } from '@/domain/entities/Terminal';
 import { MAX_COMMAND_LENGTH } from '@/domain/rules';
 import { findTask, isObjectiveDone } from '@/domain/services/terminal/session';
@@ -34,7 +34,7 @@ export function TerminalScene({ title, check, session, onRun, onFinish }: Props)
     screen.scrollTop = screen.scrollHeight;
   }, [transcript]);
 
-  function handleSubmit(event: FormEvent) {
+  function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     const command = line.trim();
     if (!command) return;

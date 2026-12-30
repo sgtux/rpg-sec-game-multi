@@ -3,6 +3,7 @@ import type { LookId } from '@/domain/entities/World';
 import { RUN_SPEED, WALK_SPEED } from '@/domain/services/movement';
 import { characterMaterial } from './materials';
 import { Model } from './Model';
+import { cheer, isPlayful, perStyle } from './style';
 
 interface Look {
   skin: string;
@@ -57,6 +58,34 @@ const LOOKS: Record<LookId, Look> = {
     skin: '#5f3a28', hair: '#0f0d0e', top: '#2e3f36', topShade: '#212e27', pants: '#1b1e22',
     shoes: '#0f1013', head: 'short', detail: 'badge', accent: '#cfd4da',
   },
+  juridico: {
+    skin: '#b97d58', hair: '#241812', top: '#5b2f4d', topShade: '#44223a', pants: '#26242c',
+    shoes: '#17161a', head: 'long', detail: 'lapel', accent: '#efe6e0',
+  },
+  financas: {
+    skin: '#e2b595', hair: '#a9a7a2', top: '#5a6152', topShade: '#444a3e', pants: '#393a34',
+    shoes: '#2b2019', head: 'short', detail: 'tie', accent: '#8c6a2a',
+  },
+  conselho: {
+    skin: '#6f452f', hair: '#c9c6c2', top: '#22262f', topShade: '#171a21', pants: '#1d2027',
+    shoes: '#0f1013', head: 'bun', detail: 'scarf', accent: '#b23a48',
+  },
+  lanchonete: {
+    skin: '#c98f6b', hair: '#4a2a18', top: '#7a4a2c', topShade: '#5b3620', pants: '#2c2a30',
+    shoes: '#3b2c20', head: 'bun', detail: 'pocket', accent: '#efe3cf',
+  },
+  ambulante: {
+    skin: '#9c6644', hair: '#b3312c', top: '#e9e2d2', topShade: '#c9bfa9', pants: '#3a4660',
+    shoes: '#33302e', head: 'cap', detail: 'vest', accent: '#b3312c',
+  },
+  fliperama: {
+    skin: '#e6bd9c', hair: '#c2418a', top: '#20303f', topShade: '#16222d', pants: '#1f1f28',
+    shoes: '#d8d4e2', head: 'curly', detail: 'print', accent: '#4fe0d0',
+  },
+  tecnologia: {
+    skin: '#8a5a3d', hair: '#191417', top: '#2f6d6a', topShade: '#225250', pants: '#35363e',
+    shoes: '#dcd8cf', head: 'long', detail: 'zip', accent: '#e9d9a8',
+  },
 };
 
 const HIP = 0.84;
@@ -67,9 +96,18 @@ const UPPER_ARM = 0.27;
 /** Peças de cada articulação, com a origem no ponto em que ela gira. */
 type Bone = 'body' | 'head' | 'armLeft' | 'armRight' | 'forearm' | 'thigh' | 'shin';
 
+/** Roupas e cabelos mais vivos; a pele fica como é. */
+function cheerful(look: Look): Look {
+  const paint = (color: string) => `#${cheer(color).getHexString()}`;
+  const { hair, top, topShade, pants, shoes, accent } = look;
+  return {
+    ...look, hair: paint(hair), top: paint(top), topShade: paint(topShade), pants: paint(pants), shoes: paint(shoes), accent: paint(accent),
+  };
+}
+
 function bodyModel(look: Look): Model {
   const { top, topShade, accent, pants, skin } = look;
-  const model = new Model()
+  const model = new Model({ exact: true })
     .capsule('matte', pants, 0.14, 0.06, [0, 0.0, 0], { scale: [1.12, 0.85, 0.82] })
     .capsule('matte', top, 0.152, 0.24, [0, 0.27, 0], { scale: [1.12, 1, 0.76] })
     .capsule('matte', top, 0.085, 0.24, [0, 0.475, 0], { turn: [0, 0, Math.PI / 2], scale: [1, 1, 0.98] })
@@ -136,21 +174,39 @@ function bodyModel(look: Look): Model {
 /** Calota de cabelo: cobre o topo e a nuca e deixa o rosto livre. */
 const hairCap = (radius: number, reach: number) => new SphereGeometry(radius, 24, 16, 0, Math.PI * 2, 0, reach);
 
-function headModel({ skin, hair, head, top, topShade }: Look): Model {
-  const y = 0.15;
-  const model = new Model()
-    .ball('matte', skin, 0.118, [0, y, 0], { scale: [0.92, 1.12, 1] })
-    .ball('matte', skin, 0.075, [0, y - 0.07, 0.03], { scale: [0.95, 0.8, 0.95] })
-    .ball('matte', skin, 0.018, [0, y - 0.015, 0.12], { scale: [0.8, 1.3, 1] })
-    .ball('matte', skin, 0.024, [-0.108, y - 0.01, 0], { scale: [0.5, 1.1, 0.8] })
-    .ball('matte', skin, 0.024, [0.108, y - 0.01, 0], { scale: [0.5, 1.1, 0.8] })
-    .box('matte', '#7a4038', [0.045, 0.009, 0.01], [0, y - 0.072, 0.097], { round: 0.004 });
+function addFace(model: Model, hair: string, y: number) {
+  model.box('matte', '#7a4038', [0.045, 0.009, 0.01], [0, y - 0.072, 0.097], { round: 0.004 });
   for (const side of [-1, 1]) {
     model
       .ball('matte', '#efeae4', 0.016, [side * 0.042, y + 0.012, 0.1], { scale: [1.2, 0.8, 0.6] })
       .ball('matte', '#17131a', 0.0095, [side * 0.042, y + 0.012, 0.11])
       .box('matte', hair, [0.042, 0.009, 0.012], [side * 0.042, y + 0.038, 0.105], { round: 0.004 });
   }
+}
+
+/** Olhos grandes, bochechas e sorriso. */
+function addCartoonFace(model: Model, hair: string, y: number) {
+  model.add('matte', '#a83a4a', new TorusGeometry(0.024, 0.005, 6, 14, Math.PI), { turn: [0, 0, Math.PI], at: [0, y - 0.052, 0.103] });
+  for (const side of [-1, 1]) {
+    model
+      .ball('matte', '#ffffff', 0.027, [side * 0.043, y + 0.006, 0.094], { scale: [0.95, 1.25, 0.6] })
+      .ball('matte', '#33265c', 0.018, [side * 0.041, y + 0.004, 0.107], { scale: [0.95, 1.3, 0.5] })
+      .ball('matte', '#ffffff', 0.006, [side * 0.041 + 0.006, y + 0.014, 0.116])
+      .ball('matte', '#ff9aa8', 0.016, [side * 0.074, y - 0.036, 0.083], { scale: [1, 0.65, 0.5] })
+      .box('matte', hair, [0.034, 0.008, 0.012], [side * 0.043, y + 0.046, 0.1], { round: 0.004, turn: [0, 0, side * -0.15] });
+  }
+}
+
+function headModel({ skin, hair, head, top, topShade }: Look): Model {
+  const y = 0.15;
+  const model = new Model({ exact: true })
+    .ball('matte', skin, 0.118, [0, y, 0], { scale: [0.92, 1.12, 1] })
+    .ball('matte', skin, 0.075, [0, y - 0.07, 0.03], { scale: [0.95, 0.8, 0.95] })
+    .ball('matte', skin, 0.018, [0, y - 0.015, 0.12], { scale: [0.8, 1.3, 1] })
+    .ball('matte', skin, 0.024, [-0.108, y - 0.01, 0], { scale: [0.5, 1.1, 0.8] })
+    .ball('matte', skin, 0.024, [0.108, y - 0.01, 0], { scale: [0.5, 1.1, 0.8] });
+  if (isPlayful()) addCartoonFace(model, hair, y);
+  else addFace(model, hair, y);
   const cap = (radius: number, reach: number, tilt: number, color = hair) =>
     model.add('matte', color, hairCap(radius, reach), { turn: [tilt, 0, 0], scale: [0.98, 1.1, 1.04], at: [0, y + 0.012, -0.008] });
   switch (head) {
@@ -198,35 +254,29 @@ function headModel({ skin, hair, head, top, topShade }: Look): Model {
 function limbModels(look: Look): Record<Exclude<Bone, 'body' | 'head'>, Model> {
   const { top, topShade, pants, shoes, skin } = look;
   const upperArm = () =>
-    new Model().capsule('matte', top, 0.052, UPPER_ARM - 0.05, [0, -UPPER_ARM / 2, 0]).ball('matte', top, 0.066, [0, -0.01, 0]);
+    new Model({ exact: true }).capsule('matte', top, 0.052, UPPER_ARM - 0.05, [0, -UPPER_ARM / 2, 0]).ball('matte', top, 0.066, [0, -0.01, 0]);
   return {
     armLeft: upperArm(),
     armRight: upperArm(),
-    forearm: new Model()
+    forearm: new Model({ exact: true })
       .capsule('matte', top, 0.044, 0.16, [0, -0.11, 0])
       .tube('matte', topShade, 0.045, 0.047, 0.035, [0, -0.225, 0], 14)
       .ball('matte', skin, 0.04, [0, -0.265, 0.004], { scale: [0.75, 1.25, 1] }),
-    thigh: new Model().capsule('matte', pants, 0.077, THIGH - 0.1, [0, -THIGH / 2, 0]),
-    shin: new Model()
+    thigh: new Model({ exact: true }).capsule('matte', pants, 0.077, THIGH - 0.1, [0, -THIGH / 2, 0]),
+    shin: new Model({ exact: true })
       .capsule('matte', pants, 0.06, 0.24, [0, -0.17, 0])
       .box('matte', shoes, [0.095, 0.075, 0.22], [0, -0.44, 0.035], { round: 0.034 })
       .box('matte', '#26262a', [0.1, 0.022, 0.228], [0, -0.443, 0.035], { round: 0.01 }),
   };
 }
 
-const cache = new Map<LookId, Record<Bone, BufferGeometry>>();
-
-function geometriesOf(outfit: LookId): Record<Bone, BufferGeometry> {
-  const found = cache.get(outfit);
-  if (found) return found;
-  const look = LOOKS[outfit];
+const geometriesOf = perStyle((outfit: LookId): Record<Bone, BufferGeometry> => {
+  const look = isPlayful() ? cheerful(LOOKS[outfit]) : LOOKS[outfit];
   const models: Record<Bone, Model> = { body: bodyModel(look), head: headModel(look), ...limbModels(look) };
-  const built = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(models).map(([bone, model]) => [bone, model.build().get('matte')!]),
   ) as Record<Bone, BufferGeometry>;
-  cache.set(outfit, built);
-  return built;
-}
+});
 
 const approach = (from: number, to: number, rate: number) => from + (to - from) * Math.min(1, rate);
 
@@ -236,6 +286,8 @@ export class CharacterModel {
   private readonly body: Mesh;
   private readonly head: Mesh;
   private readonly limbs: { arm: Mesh; forearm: Mesh; thigh: Mesh; shin: Mesh; side: number }[];
+  /** De desenho, o rosto se ergue para a câmera, que olha de cima. */
+  private readonly lift = isPlayful() ? 0.3 : 0;
   private stride = 0;
   /** 0 parado, 1 em movimento. */
   private effort = 0;
@@ -258,6 +310,12 @@ export class CharacterModel {
       const thigh = part('thigh', this.root, side * 0.083, HIP - 0.01);
       return { side, arm, forearm: part('forearm', arm, 0, -UPPER_ARM), thigh, shin: part('shin', thigh, 0, -THIGH) };
     });
+    if (isPlayful()) {
+      // Cabeça grande e corpo baixinho.
+      this.root.scale.set(1.22, 0.7, 1.22);
+      this.head.scale.set(1.75, 2.85, 1.75);
+      this.head.position.y = 0.52;
+    }
     this.animate(0, 0);
   }
 
@@ -286,6 +344,6 @@ export class CharacterModel {
     this.body.position.y = HIP - pose(0.012, 0.015) + Math.abs(Math.cos(this.stride)) * pose(0.014, 0.03);
     this.body.rotation.set(pose(0.02, 0.11), Math.sin(this.stride) * pose(0.06, 0.09), 0);
     this.body.scale.y = 1 + breath * 0.006;
-    this.head.rotation.set(-pose(0.01, 0.07), Math.sin(this.clock * 0.6) * 0.16 * (1 - effort), 0);
+    this.head.rotation.set(-pose(0.01, 0.07) - this.lift, Math.sin(this.clock * 0.6) * 0.16 * (1 - effort), 0);
   }
 }

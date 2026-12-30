@@ -12,6 +12,9 @@ export interface Effects {
   reputation?: number;
   heat?: number;
   xp?: number;
+  energy?: number;
+  /** Bônus guardado para o próximo teste. */
+  focus?: number;
   skills?: Partial<Skills>;
   item?: ItemId;
 }
@@ -38,6 +41,8 @@ export interface Choice {
   check?: SkillCheck;
   /** Resolvida num terminal simulado, no lugar do dado. Não se combina com `check`. */
   terminal?: TerminalCheck;
+  /** Id de um exercício de gestão, também no lugar do dado. */
+  exercise?: string;
   success: Outcome;
   /** Usado quando o teste ou a tarefa no terminal falha. */
   failure?: Outcome;
@@ -61,6 +66,8 @@ export interface Card {
   text: string;
   /** Quando presente, a carta fica fora do sorteio dos NPCs e chega sozinha assim que a condição é atendida. */
   triggeredWhen?: Condition;
+  /** Só chega como consequência de um exercício, semanas depois. */
+  scheduled?: true;
   /** Peso no sorteio. Sem este campo, o peso é 1. */
   weight?: { normal: number; boosted: number; boostedWhen: Condition };
   /** Ao menos uma opção deve ser livre (sem custo nem requisito), para o jogador nunca travar. */

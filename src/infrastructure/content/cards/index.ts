@@ -9,6 +9,7 @@ import { oportunidadeCards } from './oportunidades';
 import { conviteCards } from './convites';
 import { recepcaoBancoCards, recepcaoClinicaCards } from './recepcao';
 import { portariaBancoCards, portariaClinicaCards } from './portaria';
+import { cobrancaCards, conselhoCards, continuidadeCards, financasCards, juridicoCards, liderancaCards } from './gestao';
 import { eventoEspecialCards } from './eventosEspeciais';
 
 export const cards: Card[] = [
@@ -24,5 +25,11 @@ export const cards: Card[] = [
   ...recepcaoClinicaCards,
   ...portariaBancoCards,
   ...portariaClinicaCards,
+  ...juridicoCards,
+  ...financasCards,
+  ...conselhoCards,
+  ...liderancaCards,
+  ...continuidadeCards,
+  ...cobrancaCards,
   ...eventoEspecialCards,
 ];

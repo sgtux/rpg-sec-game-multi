@@ -1,16 +1,26 @@
+import type { CrisisRole, CrisisView } from '@/domain/entities/Crisis';
 import type { GameCatalog } from '@/domain/entities/GameCatalog';
 import type { GameState } from '@/domain/entities/GameState';
 import type { Npc, OutfitId, Position, WorldMap } from '@/domain/entities/World';
+import { CRISIS_REWARD_INTERVAL } from '@/domain/rules';
+import { memberScore, teamScore } from '@/domain/services/crisis';
+import { applyEffects } from '@/domain/services/effects';
+import { addLog } from '@/domain/services/log';
 import { BODY_RADIUS, canCross, canStand, canTalkTo, distance, headingOf, RUN_SPEED } from '@/domain/services/movement';
 import type { RandomSource } from '@/domain/services/random';
 import type { ChatLine } from '../ports/CityGateway';
 import type { SavedPlayer } from '../ports/PlayerRepository';
 import { advanceWeek } from '../usecases/advanceWeek';
+import { answerReview } from '../usecases/answerReview';
+import { buy } from '../usecases/buy';
 import { chooseOption } from '../usecases/chooseOption';
 import { continueAfterPromotion } from '../usecases/continueAfterPromotion';
+import { closeExercise, submitExercise } from '../usecases/doExercise';
+import { prepare } from '../usecases/prepare';
 import { startGame, type NewGameInput } from '../usecases/startGame';
-import { isNpcBusy, talkToNpc } from '../usecases/talkToNpc';
+import { refusalOf, talkToNpc } from '../usecases/talkToNpc';
 import { closeTerminal, runTerminalLine } from '../usecases/useTerminal';
+import { CrisisDrill } from './CrisisDrill';
 
 export const MAX_CHAT_LENGTH = 120;
 /** Blocos por milissegundo, com uma folga para relógios que não batem. */
@@ -50,6 +60,7 @@ interface Dependencies {
 /** A cidade compartilhada. Toda regra é decidida aqui, no servidor, sem conhecer a rede. */
 export class City {
   readonly players = new Map<string, CityPlayer>();
+  private crisis: CrisisDrill | null = null;
 
   constructor(private readonly deps: Dependencies) {}
 
@@ -69,7 +80,7 @@ export class City {
     const current = replaced ?? saved;
     const game = newGame ? startGame(newGame, catalog) : current?.game;
     if (!game || game.scene.type === 'end') return null;
-    if (replaced) this.players.delete(replaced.id);
+    if (replaced) this.leave(replaced.id);
 
     const canStay = !newGame && current && canStand(map, npcs, current.position, BODY_RADIUS - CONTACT_TOLERANCE);
     const player: CityPlayer = {
@@ -91,6 +102,7 @@ export class City {
   leave(id: string): CityPlayer | null {
     const player = this.players.get(id) ?? null;
     this.players.delete(id);
+    this.leaveCrisis(id);
     return player;
   }
 
@@ -119,9 +131,9 @@ export class City {
     if (!player || !npc || player.game.scene.type !== 'city') return null;
     if (!canTalkTo(player.position, npc)) return null;
     player.heading = headingOf(npc.position.x - player.position.x, npc.position.y - player.position.y);
-    if (isNpcBusy(player.game, npc)) {
-      return { speakerId: npc.id, speaker: npc.name, text: npc.busyLine };
-    }
+    if (this.isInCrisis(id)) return null;
+    const refusal = refusalOf(player.game, npc);
+    if (refusal) return { speakerId: npc.id, speaker: npc.name, text: refusal };
     player.game = talkToNpc(player.game, npc, this.deps.catalog, this.deps.random);
     return null;
   }
@@ -129,7 +141,24 @@ export class City {
   choose(id: string, index: number): void {
     const player = this.players.get(id);
     if (!player) return;
-    player.game = chooseOption(player.game, index, this.deps.catalog, this.deps.random);
+    player.game = player.game.scene.type === 'review'
+      ? answerReview(player.game, index)
+      : chooseOption(player.game, index, this.deps.catalog, this.deps.random);
+  }
+
+  prepare(id: string): void {
+    const player = this.players.get(id);
+    if (player) player.game = prepare(player.game);
+  }
+
+  submitExercise(id: string, answers: number[]): void {
+    const player = this.players.get(id);
+    if (player) player.game = submitExercise(player.game, answers, this.deps.catalog);
+  }
+
+  buy(id: string, productId: string): void {
+    const player = this.players.get(id);
+    if (player) player.game = buy(player.game, productId, this.deps.catalog);
   }
 
   /** Executa uma linha no terminal simulado da situação aberta. */
@@ -139,7 +168,7 @@ export class City {
     player.game = runTerminalLine(player.game, line, this.deps.catalog);
   }
 
-  /** Segue em frente depois de um terminal encerrado, de um resultado ou de uma promoção. */
+  /** Segue em frente depois de uma loja, uma tarefa encerrada, um resultado ou uma promoção. */
   proceed(id: string): void {
     const player = this.players.get(id);
     if (!player) return;
@@ -147,6 +176,15 @@ export class City {
     switch (player.game.scene.type) {
       case 'terminal':
         player.game = closeTerminal(player.game, catalog);
+        break;
+      case 'exercise':
+        player.game = closeExercise(player.game, catalog);
+        break;
+      case 'shop':
+        player.game = { ...player.game, scene: { type: 'city' } };
+        break;
+      case 'review':
+        if (player.game.scene.answer !== null) player.game = { ...player.game, scene: { type: 'city' } };
         break;
       case 'promotion':
         player.game = continueAfterPromotion(player.game, catalog);
@@ -164,6 +202,73 @@ export class City {
     if (player.nextChatAt - now > CHAT_INTERVAL_MS * (CHAT_BURST - 1)) return null;
     player.nextChatAt = Math.max(player.nextChatAt, now) + CHAT_INTERVAL_MS;
     return { speakerId: id, speaker: player.name, text: clean };
+  }
+
+  isInCrisis(id: string): boolean {
+    return this.crisis?.members.some((member) => member.id === id) ?? false;
+  }
+
+  /** Abre uma simulação, ou entra na que estiver esperando gente. Só há uma por cidade. */
+  joinCrisis(id: string, role: CrisisRole, now: number): 'opened' | 'joined' | null {
+    const player = this.players.get(id);
+    if (!player || player.game.scene.type !== 'city') return null;
+    if (this.crisis) return this.crisis.join({ id, name: player.name }, role) ? 'joined' : null;
+    this.crisis = new CrisisDrill(this.deps.catalog.crisis, { id, name: player.name }, role, now);
+    return 'opened';
+  }
+
+  leaveCrisis(id: string): boolean {
+    const left = this.crisis?.leave(id) ?? false;
+    if (this.crisis?.isOver) this.crisis = null;
+    return left;
+  }
+
+  nextCrisisPhase(id: string, now: number): boolean {
+    return this.changeCrisis((crisis) => crisis.next(id, now));
+  }
+
+  answerCrisis(id: string, option: number, now: number): boolean {
+    return this.changeCrisis((crisis) => crisis.answer(id, option, now));
+  }
+
+  /** Faz o tempo da simulação andar. Devolve se todos precisam ser avisados. */
+  tickCrisis(now: number): boolean {
+    return this.changeCrisis((crisis) => crisis.tick(now));
+  }
+
+  crisisView(now: number): CrisisView | null {
+    return this.crisis?.view(now) ?? null;
+  }
+
+  private changeCrisis(change: (crisis: CrisisDrill) => boolean): boolean {
+    const { crisis } = this;
+    if (!crisis) return false;
+    const { phase } = crisis;
+    const changed = change(crisis);
+    if (phase !== 'done' && crisis.phase === 'done') this.rewardCrisis(crisis);
+    if (crisis.isOver) this.crisis = null;
+    return changed;
+  }
+
+  /** Experiência pelo resultado da equipe e habilidade por quem foi bem no próprio papel. */
+  private rewardCrisis({ members }: CrisisDrill) {
+    const { crisis: scenario } = this.deps.catalog;
+    const score = teamScore(scenario, members);
+    for (const member of members) {
+      const player = this.players.get(member.id);
+      if (!player) continue;
+      const { game } = player;
+      if (game.lastCrisisWeek !== null && game.week - game.lastCrisisWeek < CRISIS_REWARD_INTERVAL) continue;
+      const { state } = applyEffects(game, {
+        xp: 1 + Math.round(score * 3),
+        reputation: score >= 0.7 ? 1 : 0,
+        skills: memberScore(scenario, member) >= 0.8 ? { [scenario.roles[member.role].skill]: 1 } : {},
+      });
+      player.game = addLog(
+        { ...state, lastCrisisWeek: game.week },
+        `Simulação de crise: equipe com ${Math.round(score * 100)}% de acerto`,
+      );
+    }
   }
 
   private uniqueName(name: string): string {

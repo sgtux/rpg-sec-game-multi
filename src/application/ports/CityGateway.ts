@@ -1,3 +1,4 @@
+import type { CrisisRole, CrisisView } from '@/domain/entities/Crisis';
 import type { GameState } from '@/domain/entities/GameState';
 import type { OutfitId, Position } from '@/domain/entities/World';
 import type { NewGameInput } from '../usecases/startGame';
@@ -29,6 +30,8 @@ export type DisconnectReason = 'lost' | 'replaced';
 export interface CityListeners {
   onGame: (game: GameState) => void;
   onChat: (line: ChatLine) => void;
+  /** Simulação de crise da cidade, ou null se não houver. */
+  onCrisis: (crisis: CrisisView | null) => void;
   onDisconnect: (reason: DisconnectReason) => void;
 }
 
@@ -43,6 +46,13 @@ export interface CityConnection {
   choose(index: number): void;
   /** Envia uma linha ao terminal simulado. */
   runCommand(line: string): void;
+  prepare(): void;
+  submitExercise(answers: number[]): void;
+  buy(productId: string): void;
+  joinCrisis(role: CrisisRole): void;
+  leaveCrisis(): void;
+  nextCrisisPhase(): void;
+  answerCrisis(option: number): void;
   proceed(): void;
   say(text: string): void;
   leave(): void;

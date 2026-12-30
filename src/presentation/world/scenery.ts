@@ -1,6 +1,6 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial,
-  Object3D, Points, ShaderMaterial, Vector3, type Color, type Texture,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, NormalBlending, Object3D, Points, ShaderMaterial, Vector3, type Color, type Texture,
 } from 'three';
 import type { Place, Position, SolidObject, WorldMap } from '@/domain/entities/World';
 import { createBuildings } from './buildings';
@@ -9,6 +9,7 @@ import { finishMaterials, shared } from './materials';
 import { hash, sequence } from './noise';
 import { PROP_MODELS } from './props';
 import { createSigns } from './signs';
+import { isPlayful } from './style';
 import { surface } from './surfaces';
 import { createGrass, outerTrees } from './vegetation';
 
@@ -74,19 +75,26 @@ function createProps(map: WorldMap): Group {
   return group;
 }
 
-/** Espelho d'água e jatos da fonte. */
-function createWater({ x, y }: Position): Group {
-  const group = new Group();
-  group.position.set(x, 0, y);
+function rippledWater() {
   const ripples: Texture = surface('grass').normalMap.clone();
   ripples.repeat.set(0.35, 0.35);
   const material = new MeshStandardMaterial({ color: '#1f5666', roughness: 0.06, metalness: 0.35, normalMap: ripples });
   material.normalScale.set(0.35, 0.35);
+  return { material, flow: () => ripples.offset.set(shared.time.value * 0.02, shared.time.value * 0.035) };
+}
+
+/** Espelho d'água e jatos da fonte. */
+function createWater({ x, y }: Position): Group {
+  const group = new Group();
+  group.position.set(x, 0, y);
+  const { material, flow } = isPlayful()
+    ? { material: new MeshBasicMaterial({ color: '#62c8ff' }), flow: null }
+    : rippledWater();
   for (const [radius, height] of [[0.81, 0.43], [0.41, 1.165]]) {
     const water = new Mesh(new CircleGeometry(radius, 40).rotateX(-Math.PI / 2), material);
     water.position.y = height;
     water.receiveShadow = true;
-    water.onBeforeRender = () => ripples.offset.set(shared.time.value * 0.02, shared.time.value * 0.035);
+    if (flow) water.onBeforeRender = flow;
     group.add(water);
   }
 
@@ -97,10 +105,14 @@ function createWater({ x, y }: Position): Group {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(seeds, 3));
   const jets = new Points(geometry, new ShaderMaterial({
-    uniforms: { uTime: shared.time },
+    uniforms: {
+      uTime: shared.time,
+      uColor: { value: isPlayful() ? new Vector3(1, 1, 1) : new Vector3(0.55, 0.78, 0.9) },
+      uStrength: { value: isPlayful() ? 0.8 : 0.4 },
+    },
     transparent: true,
     depthWrite: false,
-    blending: AdditiveBlending,
+    blending: isPlayful() ? NormalBlending : AdditiveBlending,
     vertexShader: /* glsl */ `
       uniform float uTime;
       varying float vFade;
@@ -117,10 +129,12 @@ function createWater({ x, y }: Position): Group {
         gl_PointSize = 46.0 / -view.z;
       }`,
     fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uStrength;
       varying float vFade;
       void main() {
         float alpha = smoothstep(0.5, 0.1, length(gl_PointCoord - 0.5));
-        gl_FragColor = vec4(vec3(0.55, 0.78, 0.9) * vFade, alpha * 0.4 * vFade);
+        gl_FragColor = vec4(uColor * vFade, alpha * uStrength * vFade);
       }`,
   }));
   jets.frustumCulled = false;

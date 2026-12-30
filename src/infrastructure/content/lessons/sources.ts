@@ -1,0 +1,76 @@
+import type { Source, Term } from '@/domain/entities/Lesson';
+
+const nist = (id: string, name: string, path: string): Source => ({
+  name: `NIST SP ${id}: ${name} (em inglês)`,
+  url: `https://csrc.nist.gov/pubs/sp/${path}/final`,
+});
+
+export const sources: Record<string, Source> = {
+  csf: { name: 'NIST Cybersecurity Framework 2.0 (em inglês)', url: 'https://www.nist.gov/cyberframework' },
+  senhas: { name: 'NIST SP 800-63B: autenticação e senhas (em inglês)', url: 'https://pages.nist.gov/800-63-4/sp800-63b.html' },
+  incidentes: nist('800-61', 'resposta a incidentes', '800/61/r3'),
+  riscos: nist('800-30', 'avaliação de riscos', '800/30/r1'),
+  continuidade: nist('800-34', 'planos de contingência', '800/34/r1/upd1'),
+  forense: nist('800-86', 'técnicas forenses na resposta a incidentes', '800/86'),
+  patches: nist('800-40', 'gestão de atualizações', '800/40/r4'),
+  confiancazero: nist('800-207', 'arquitetura de confiança zero', '800/207'),
+  indicadores: nist('800-55', 'medição de segurança', '800/55/v1'),
+  fornecedores: nist('800-161', 'riscos na cadeia de fornecedores', '800/161/r1/upd1'),
+  exercicios: nist('800-84', 'testes, treinamento e exercícios', '800/84'),
+  treinamento: nist('800-50', 'programas de conscientização', '800/50/r1'),
+  ia: { name: 'NIST AI Risk Management Framework (em inglês)', url: 'https://www.nist.gov/itl/ai-risk-management-framework' },
+  attack: { name: 'MITRE ATT&CK: técnicas de ataque (em inglês)', url: 'https://attack.mitre.org/' },
+  cis: { name: 'CIS Controls (em inglês)', url: 'https://www.cisecurity.org/controls' },
+  owasp: { name: 'OWASP Top 10: falhas em aplicações web (em inglês)', url: 'https://owasp.org/www-project-top-ten/' },
+  first: {
+    name: 'FIRST: coordenação de vulnerabilidades (em inglês)',
+    url: 'https://www.first.org/global/sigs/vulnerability-coordination/multiparty/guidelines-v1.1',
+  },
+  cartilha: { name: 'Cartilha de Segurança para Internet, do CERT.br', url: 'https://cartilha.cert.br/' },
+  certbr: { name: 'CERT.br: tratamento de incidentes no Brasil', url: 'https://www.cert.br/' },
+  resgate: { name: 'No More Ransom: ajuda a vítimas de ransomware', url: 'https://www.nomoreransom.org/pt/index.html' },
+  lgpd: { name: 'Lei 13.709/2018 (LGPD)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm' },
+  anpd: {
+    name: 'ANPD: comunicação de incidente de segurança',
+    url: 'https://www.gov.br/anpd/pt-br/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis',
+  },
+  crimes: {
+    name: 'Código Penal, art. 154-A: invasão de dispositivo informático',
+    url: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm',
+  },
+  organizacoes: {
+    name: 'Lei 12.850/2013: organizações criminosas e colaboração premiada',
+    url: 'https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/lei/l12850.htm',
+  },
+  mercado: { name: 'Lei 6.385/1976: mercado de valores mobiliários', url: 'https://www.planalto.gov.br/ccivil_03/leis/l6385.htm' },
+  pix: { name: 'Banco Central: Pix e segurança', url: 'https://www.bcb.gov.br/estabilidadefinanceira/pix' },
+};
+
+export const glossary: Term[] = [
+  { term: 'ANPD', meaning: 'Autoridade Nacional de Proteção de Dados, que fiscaliza o cumprimento da LGPD.' },
+  { term: 'Apetite a risco', meaning: 'Quanto risco a empresa aceita correr para alcançar os seus objetivos.' },
+  { term: 'Autenticação em dois fatores', meaning: 'Exigir duas provas de tipos diferentes, como uma senha e uma chave física.' },
+  { term: 'Backup imutável', meaning: 'Cópia que não pode ser alterada nem apagada por um período, nem por quem administra.' },
+  { term: 'Botnet', meaning: 'Rede de aparelhos infectados que obedecem a um atacante.' },
+  { term: 'Cadeia de custódia', meaning: 'Registro de quem teve contato com uma prova, quando e o que fez com ela.' },
+  { term: 'CISO', meaning: 'Executivo responsável pela segurança da informação de uma organização.' },
+  { term: 'Controle', meaning: 'Medida que reduz um risco: técnica, física ou administrativa.' },
+  { term: 'CVE e CVSS', meaning: 'CVE identifica uma falha pública; CVSS dá uma nota de 0 a 10 à gravidade dela.' },
+  { term: 'DDoS', meaning: 'Ataque que derruba um serviço com excesso de acessos vindos de muitas origens.' },
+  { term: 'Engenharia social', meaning: 'Enganar pessoas para obter acesso ou informação, sem precisar invadir um sistema.' },
+  { term: 'Escopo', meaning: 'O que pode e o que não pode ser testado, por escrito e com autorização.' },
+  { term: 'Hash', meaning: 'Resultado de um cálculo que não se desfaz. Serve para conferir um dado sem guardá-lo.' },
+  { term: 'Indicador de comprometimento', meaning: 'Sinal de invasão: um endereço, um arquivo ou um comportamento conhecido.' },
+  { term: 'LGPD', meaning: 'Lei Geral de Proteção de Dados, que regula o uso de dados pessoais no Brasil.' },
+  { term: 'Menor privilégio', meaning: 'Dar a cada pessoa ou sistema só o acesso de que precisa.' },
+  { term: 'Perda anual esperada', meaning: 'Custo de um incidente vezes quantas vezes ele deve ocorrer por ano.' },
+  { term: 'Phishing', meaning: 'Mensagem falsa que tenta roubar senhas ou dinheiro, ou instalar programas.' },
+  { term: 'Ransomware', meaning: 'Programa que bloqueia ou rouba dados e exige resgate.' },
+  { term: 'Risco residual', meaning: 'O risco que sobra depois que os controles foram aplicados.' },
+  { term: 'RPO', meaning: 'Quanto de dados a empresa aceita perder, medido em tempo desde a última cópia.' },
+  { term: 'RTO', meaning: 'Em quanto tempo um serviço precisa voltar depois de parar.' },
+  { term: 'Salt', meaning: 'Valor aleatório somado a cada senha antes do hash, para senhas iguais darem resultados diferentes.' },
+  { term: 'Segmentação', meaning: 'Dividir a rede para que um ataque numa parte não alcance as outras.' },
+  { term: 'Titular', meaning: 'A pessoa a quem os dados pessoais se referem.' },
+  { term: 'Zero-day', meaning: 'Falha para a qual ainda não existe correção.' },
+];

@@ -9,32 +9,20 @@ import {
   BODY_RADIUS, canCross, canStand, canTalkTo, distance, isWalkable, pathTo, pathToNpc, RUN_SPEED, slide,
 } from '@/domain/services/movement';
 import type { RandomSource } from '@/domain/services/random';
+import { GAME_DURATIONS } from '@/domain/rules';
 import { catalog } from '@/infrastructure/content/catalog';
 import { cityMap } from '@/infrastructure/content/city/map';
 import { npcs } from '@/infrastructure/content/city/npcs';
-import { SOLUTIONS } from './solutions';
+import { playTurn, seeded, standBy } from './player';
 
-function seeded(seed: number): RandomSource {
-  let state = seed;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 2 ** 32;
-  };
-}
 const input: NewGameInput = { playerName: '', originId: 'auto', maxWeeks: 40, outfit: 'capuz' };
 const createCity = (random: RandomSource = seeded(1)) => new City({ catalog, map: cityMap, npcs, random });
 const saveOf = ({ game, position, outfit }: SavedPlayer): SavedPlayer => ({ game, position, outfit });
 
-/** Leva o jogador direto para o lado do NPC, sem testar a caminhada. */
-function standBy(city: City, id: string, npcId: string) {
-  const npc = npcs.find((n) => n.id === npcId)!;
-  city.players.get(id)!.position = { x: npc.position.x + 1, y: npc.position.y };
-}
-
 describe('conteúdo da cidade', () => {
   it('oferece cada carta comum em exatamente um NPC e nenhum evento especial', () => {
     const offered = npcs.flatMap((npc) => npc.cardIds).sort();
-    const regular = catalog.cards.filter((card) => !card.triggeredWhen).map((card) => card.id).sort();
+    const regular = catalog.cards.filter((card) => !card.triggeredWhen && !card.scheduled).map((card) => card.id).sort();
     expect(offered).toEqual(regular);
   });
 
@@ -225,34 +213,36 @@ describe('entrada', () => {
 });
 
 describe('carreiras completas', () => {
-  it('1.500 partidas chegam ao fim sem travar', () => {
+  function playCareer(seed: number, maxWeeks: (typeof GAME_DURATIONS)[number], style: 'careful' | 'random') {
+    const random = seeded(seed * 7919);
+    const city = createCity(random);
+    const { player } = city.enter('a', 'conta', null, { ...input, maxWeeks })!;
+    for (let turn = 0; player.game.scene.type !== 'end'; turn++) {
+      if (turn > 900) throw new Error(`partida ${seed} travou em ${player.game.scene.type}`);
+      playTurn(city, 'a', style, random);
+      expect(player.game.credits).toBeGreaterThanOrEqual(0);
+    }
+    return player.game;
+  }
+
+  it('1.500 partidas ao acaso chegam ao fim sem travar', () => {
     const endings: Record<string, number> = {};
     for (let seed = 1; seed <= 1500; seed++) {
-      const random = seeded(seed * 7919);
-      const city = createCity(random);
-      const maxWeeks = ([10, 20, 30, 40] as const)[seed % 4];
-      const { player } = city.enter('a', 'conta', null, { ...input, maxWeeks })!;
-      for (let turn = 0; player.game.scene.type !== 'end'; turn++) {
-        if (turn > 300) throw new Error(`partida ${seed} travou em ${player.game.scene.type}`);
-        const { scene } = player.game;
-        if (scene.type === 'city') {
-          const available = npcs.filter((npc) => npc.id !== player.game.lastNpcId);
-          const npc = available[Math.floor(random() * available.length)];
-          standBy(city, 'a', npc.id);
-          city.talk('a', npc.id);
-        } else if (scene.type === 'card') {
-          const { choices } = findCard(catalog, scene.cardId);
-          const open = choices.flatMap((choice, i) => (findChoiceBlock(player.game, choice) ? [] : [i]));
-          city.choose('a', open[Math.floor(random() * open.length)]);
-        } else if (scene.type === 'terminal' && !scene.session.outcome) {
-          const { task } = findCard(catalog, scene.cardId).choices[scene.choiceIndex].terminal!;
-          for (const line of random() < 0.6 ? SOLUTIONS[task] : ['exit']) city.runCommand('a', line);
-        } else city.proceed('a');
-        expect(player.game).not.toBeUndefined();
-      }
-      endings[player.game.scene.reason] = (endings[player.game.scene.reason] ?? 0) + 1;
+      const { scene } = playCareer(seed, GAME_DURATIONS[seed % GAME_DURATIONS.length], 'random');
+      if (scene.type === 'end') endings[scene.reason] = (endings[scene.reason] ?? 0) + 1;
     }
     console.log('finais:', endings);
     expect(Object.values(endings).reduce((a, b) => a + b)).toBe(1500);
+  });
+
+  it('quem segue as lições chega a CISO na partida longa', () => {
+    const levels = Object.fromEntries(GAME_DURATIONS.map((weeks) => {
+      const games = Array.from({ length: 60 }, (_, i) => playCareer(i + 1, weeks, 'careful'));
+      const level = games.map((game) => game.level).sort((a, b) => a - b)[30];
+      return [weeks, { level, xp: games[30].xp, concepts: games[30].notebook.length, weeks: games[30].week - 1, credits: games[30].credits }];
+    }));
+    console.log('cargo mediano por duração:', levels);
+    expect(levels[60].level).toBe(catalog.levels.length);
+    expect(levels[10].level).toBeLessThan(5);
   });
 });

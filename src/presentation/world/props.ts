@@ -1,4 +1,4 @@
-import { TorusGeometry } from 'three';
+import { ConeGeometry, TorusGeometry } from 'three';
 import type { SolidObject } from '@/domain/entities/World';
 import { Model } from './Model';
 import { sequence } from './noise';
@@ -211,6 +211,33 @@ function table(): Model {
   return model;
 }
 
+/** Carrinho de lanches, com chapa, vitrine e guarda-sol listrado. */
+function cart(): Model {
+  const model = new Model()
+    .box('gloss', '#b3312c', [0.9, 0.5, 0.56], [0, 0.3, 0], { round: 0.03 })
+    .box('matte', '#efe6d2', [0.92, 0.1, 0.58], [0, 0.5, 0], { round: 0.015 })
+    .box('metal', '#a9adb3', [0.96, 0.04, 0.62], [0, 0.8, 0], { round: 0.012 })
+    .box('metal', '#5c5f66', [0.36, 0.03, 0.4], [-0.24, 0.84, 0], { round: 0.008 })
+    .box('glow', '#ffcf8a', [0.3, 0.16, 0.02], [0.24, 0.86, 0.2], { round: 0, power: 1.3 })
+    .tube('metal', '#c9ccd1', 0.018, 0.018, 1.25, [0.38, 0.82, -0.2], 10)
+    .tube('matte', '#33343a', 0.13, 0.13, 0.05, [0, 0, 0], 20);
+  for (const x of [-0.3, 0.3]) {
+    model.add('matte', '#26272c', new TorusGeometry(0.15, 0.03, 8, 24), { at: [x, 0.18, 0.31] });
+    model.add('matte', '#26272c', new TorusGeometry(0.15, 0.03, 8, 24), { at: [x, 0.18, -0.31] });
+  }
+  for (let i = 0; i < 3; i++) {
+    model.capsule('matte', '#a3452c', 0.02, 0.2, [-0.34 + i * 0.1, 0.89, 0], { turn: [Math.PI / 2, 0, 0] });
+  }
+  model.tube('gloss', '#c8372f', 0.035, 0.03, 0.12, [0.12, 0.84, 0.08], 12);
+  model.tube('gloss', '#e0b53a', 0.035, 0.03, 0.12, [0.12, 0.84, -0.06], 12);
+  // Guarda-sol em gomos alternados.
+  for (let i = 0; i < 10; i++) {
+    const color = i % 2 ? '#efe6d2' : '#b3312c';
+    model.add('matte', color, new ConeGeometry(0.72, 0.26, 3, 1, false, (i * Math.PI) / 5, Math.PI / 5), { at: [0.3, 2.1, -0.12] });
+  }
+  return model;
+}
+
 function sofa(): Model {
   return new Model()
     .box('matte', '#5a2835', [0.98, 0.26, 0.74], [0, 0.08, 0], { round: 0.05 })
@@ -239,5 +266,5 @@ function fountain(): Model {
 
 export const PROP_MODELS: Record<Exclude<SolidObject, 'wall' | 'sign'>, () => Model> = {
   tree: treeModel, bush: bushModel, plant: pottedPlantModel,
-  desk, server, bookshelf, counter, reception, lamp, crate, arcade, whiteboard, table, sofa, fountain,
+  desk, server, bookshelf, counter, reception, lamp, crate, arcade, whiteboard, table, sofa, fountain, cart,
 };

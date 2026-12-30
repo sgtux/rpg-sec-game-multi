@@ -3,6 +3,7 @@ import type { Ground, Position, WorldMap } from '@/domain/entities/World';
 import { finishMaterials, surfaceMaterial } from './materials';
 import { Model } from './Model';
 import { fbm } from './noise';
+import { isPlayful } from './style';
 import { SURFACE_TILES } from './surfaces';
 
 /** Blocos desenhados além do mapa, para a cidade não acabar num corte. */
@@ -50,13 +51,14 @@ export function createGround(map: WorldMap): Group {
   const group = new Group();
   const quads = new Map<Ground, Quads>();
   const details = new Model();
+  const shade = isPlayful() ? () => 1 : shadeAt;
   const isRoad = (x: number, y: number) => groundAt(map, x, y) === 'road';
 
   for (let y = -BORDER; y < map.height + BORDER; y++) {
     for (let x = -BORDER; x < map.width + BORDER; x++) {
       const kind = groundAt(map, x, y);
       if (!quads.has(kind)) quads.set(kind, new Quads());
-      quads.get(kind)!.add(x, y, floorHeight(map, { x, y }), shadeAt);
+      quads.get(kind)!.add(x, y, floorHeight(map, { x, y }), shade);
       if (kind !== 'road') continue;
 
       // Meio-fio em volta da rua.

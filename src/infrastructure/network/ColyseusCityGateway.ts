@@ -1,6 +1,7 @@
 import { Client, type Room } from '@colyseus/sdk';
 import type { CityConnection, CityGateway, CityListeners, VisiblePlayer } from '@/application/ports/CityGateway';
 import type { NewGameInput } from '@/application/usecases/startGame';
+import type { CrisisRole } from '@/domain/entities/Crisis';
 import type { GameState } from '@/domain/entities/GameState';
 import type { OutfitId, Position } from '@/domain/entities/World';
 import {
@@ -46,9 +47,10 @@ class ColyseusCityConnection implements CityConnection {
     return players;
   }
 
-  listen({ onGame, onChat, onDisconnect }: CityListeners) {
+  listen({ onGame, onChat, onCrisis, onDisconnect }: CityListeners) {
     this.room.onMessage('game', (game: ServerMessages['game']) => onGame(game));
     this.room.onMessage('chat', (line: ServerMessages['chat']) => onChat(line));
+    this.room.onMessage('crisis', ({ view }: ServerMessages['crisis']) => onCrisis(view ?? null));
     this.room.onLeave((code) => onDisconnect(code === REPLACED_CODE ? 'replaced' : 'lost'));
     this.send('ready', undefined);
   }
@@ -67,6 +69,34 @@ class ColyseusCityConnection implements CityConnection {
 
   runCommand(line: string) {
     this.send('command', { line });
+  }
+
+  prepare() {
+    this.send('prepare', undefined);
+  }
+
+  submitExercise(answers: number[]) {
+    this.send('submit', { answers });
+  }
+
+  buy(productId: string) {
+    this.send('buy', { productId });
+  }
+
+  joinCrisis(role: CrisisRole) {
+    this.send('crisisJoin', { role });
+  }
+
+  leaveCrisis() {
+    this.send('crisisLeave', undefined);
+  }
+
+  nextCrisisPhase() {
+    this.send('crisisNext', undefined);
+  }
+
+  answerCrisis(index: number) {
+    this.send('crisisAnswer', { index });
   }
 
   proceed() {

@@ -1,6 +1,6 @@
 import { Mesh, MeshBasicMaterial, Plane, Raycaster, RingGeometry, Vector2, Vector3 } from 'three';
 import type { ChatLine, CityConnection, VisiblePlayer } from '@/application/ports/CityGateway';
-import { isNpcBusy } from '@/application/usecases/talkToNpc';
+import { npcStatus } from '@/application/usecases/talkToNpc';
 import type { GameState } from '@/domain/entities/GameState';
 import type { Npc, Position, WorldMap } from '@/domain/entities/World';
 import {
@@ -85,7 +85,7 @@ export class CityScene {
   setGame(game: GameState) {
     this.game = game;
     for (const npc of this.options.npcs) {
-      this.npcActors.get(npc.id)?.setMarker(isNpcBusy(game, npc) ? '' : '!');
+      this.npcActors.get(npc.id)?.setMarker(npcStatus(game, npc) !== 'free' ? '' : npc.shopId ? '$' : '!');
     }
     if (game.scene.type !== 'city') this.halt();
   }

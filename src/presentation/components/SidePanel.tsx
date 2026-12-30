@@ -1,5 +1,5 @@
 import type { Character } from '@/domain/entities/GameState';
-import { MAX_SKILL } from '@/domain/rules';
+import { MAX_SKILL, TIRED_ENERGY } from '@/domain/rules';
 import { currentLevel, isMaxLevel, roleTitle, xpProgress } from '@/domain/services/career';
 import { formatMoney } from '@/domain/services/money';
 import { useCatalog } from '../CatalogContext';
@@ -9,7 +9,13 @@ import { MoralGauge } from './MoralGauge';
 import { SegmentMeter } from './SegmentMeter';
 import { SkillRadar } from './SkillRadar';
 
-export function SidePanel({ character }: { character: Character }) {
+interface Props {
+  character: Character;
+  /** Endereço da foto, no lugar do desenho encapuzado. */
+  portrait?: string;
+}
+
+export function SidePanel({ character, portrait }: Props) {
   const catalog = useCatalog();
   const { target, ratio } = xpProgress(character, catalog);
   const goal = isMaxLevel(character, catalog)
@@ -20,7 +26,9 @@ export function SidePanel({ character }: { character: Character }) {
     <aside className="side" aria-label="Personagem">
       <section className="who">
         <div className="avatar">
-          <Avatar name={character.playerName} moral={character.moral} level={character.level} />
+          {portrait
+            ? <img src={portrait} alt="" />
+            : <Avatar name={character.playerName} moral={character.moral} level={character.level} />}
         </div>
         <div>
           <p className="nm">{character.playerName}</p>
@@ -40,6 +48,12 @@ export function SidePanel({ character }: { character: Character }) {
         <div className="tile"><div className="k">Dinheiro</div><div className="v money">{formatMoney(character.credits)}</div></div>
         <div className="tile"><div className="k">Reputação</div><SegmentMeter variant="rep" value={character.reputation} /></div>
         <div className="tile"><div className="k">Procurado</div><SegmentMeter variant="heat" value={character.heat} /></div>
+        <div className="tile">
+          <div className="k">Energia</div>
+          <SegmentMeter variant="energy" value={character.energy} />
+          {character.energy <= TIRED_ENERGY && <small>Cansaço: −1 nos testes. Coma algo.</small>}
+          {character.focus > 0 && <small>Foco: +{character.focus} no próximo teste</small>}
+        </div>
       </section>
       <section className="gauge">
         <h3>

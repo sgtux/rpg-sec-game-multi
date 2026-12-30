@@ -2,6 +2,7 @@ import { BoxGeometry, Group, Mesh, type BufferGeometry } from 'three';
 import type { Place, WorldMap } from '@/domain/entities/World';
 import { finishMaterials, surfaceMaterial } from './materials';
 import { Model } from './Model';
+import { isPlayful } from './style';
 import { SURFACE_TILES } from './surfaces';
 
 const THICKNESS = 0.26;
@@ -21,10 +22,17 @@ function useWorldUv(geometry: BufferGeometry) {
   }
 }
 
+/** Uma cor de parede por lugar, para o jogador se orientar. */
+const CANDY = ['#ffb3a7', '#ffd98a', '#a9dcff', '#c9b8ff', '#a8e6c1', '#ffc2de', '#ffe08f', '#9fe3e0'];
+
 export function createBuildings(map: WorldMap): Group {
-  const bricks = new Model();
+  const bricks = new Model({ exact: true });
   const trim = new Model();
   const isWall = (x: number, y: number) => map.objects[y * map.width + x] === 'wall';
+
+  const playful = isPlayful();
+  let paint = '#ffffff';
+  const coping = playful ? '#ffffff' : '#4b4a50';
 
   /** Trecho de parede entre dois pontos, com rufo no topo. */
   function wall(x0: number, z0: number, x1: number, z1: number, high: boolean) {
@@ -34,9 +42,9 @@ export function createBuildings(map: WorldMap): Group {
     const center: [number, number, number] = [(x0 + x1) / 2, height / 2, (z0 + z1) / 2];
     const geometry = new BoxGeometry(w, height, d).translate(...center);
     useWorldUv(geometry);
-    bricks.add('matte', '#ffffff', geometry);
+    bricks.add('matte', paint, geometry);
     trim
-      .box('matte', '#4b4a50', [w + 0.05, 0.06, d + 0.05], [center[0], height, center[2]], { round: 0.012 })
+      .box('matte', coping, [w + 0.05, playful ? 0.1 : 0.06, d + 0.05], [center[0], height, center[2]], { round: 0.012 })
       .box('matte', '#3b3a40', [w + 0.04, 0.1, d + 0.04], [center[0], 0, center[2]], { round: 0.01 });
   }
 
@@ -89,7 +97,7 @@ export function createBuildings(map: WorldMap): Group {
         alongX ? [length, tall, depth] : [depth, tall, length];
       trim
         .box('matte', '#2a2c33', size(0.92, 0.78, THICKNESS + 0.06), [cx, 0.72, cz], { round: 0.01 })
-        .box('glow', '#2c4a6e', size(0.8, 0.66, THICKNESS + 0.075), [cx, 0.78, cz], { round: 0, power: 0.75 })
+        .box('glow', playful ? '#ffb01f' : '#2c4a6e', size(0.8, 0.66, THICKNESS + 0.075), [cx, 0.78, cz], { round: 0, power: 0.75 })
         .box('matte', '#2a2c33', size(0.035, 0.66, THICKNESS + 0.09), [cx, 0.78, cz], { round: 0 })
         .box('matte', '#2a2c33', size(0.8, 0.035, THICKNESS + 0.09), [cx, 1.09, cz], { round: 0 });
     };
@@ -101,7 +109,10 @@ export function createBuildings(map: WorldMap): Group {
     for (let j = 2; j < height - 1; j += 3) pane(x + 0.5, y + j + 0.5, false);
   }
 
-  map.places.forEach(addWalls);
+  map.places.forEach((place, i) => {
+    if (playful) paint = CANDY[i % CANDY.length];
+    addWalls(place);
+  });
   const group = new Group();
   const addMesh = (geometry: BufferGeometry, material: Mesh['material']) => {
     const mesh = new Mesh(geometry, material);

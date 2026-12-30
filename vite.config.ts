@@ -12,6 +12,8 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
+    // Escuta em todas as interfaces: outros computadores da rede podem entrar.
+    // host: true,
     port: 5180,
     strictPort: true,
     proxy: {

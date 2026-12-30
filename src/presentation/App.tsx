@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { ChatLine, CityGateway } from '@/application/ports/CityGateway';
 import type { GameCatalog } from '@/domain/entities/GameCatalog';
 import type { Npc, WorldMap } from '@/domain/entities/World';
 import { CatalogContext } from './CatalogContext';
 import { CityScreen } from './city/CityScreen';
+import { useFeature } from './features';
 import { useCity } from './hooks/useCity';
 import { Intro } from './scenes/Intro';
 import { moralColor } from './theme/moralColor';
@@ -22,10 +23,15 @@ export function App({ gateway, catalog, map, npcs }: Props) {
   const city = useCity(gateway, showLine);
   const { connection, game } = city;
   const moral = game?.moral ?? 0;
+  const isPlayful = useFeature('layoutInfantil');
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.layout = isPlayful ? 'infantil' : 'realista';
+  }, [isPlayful]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--accent', `rgb(${moralColor(moral).join(',')})`);
-  }, [moral]);
+    document.documentElement.style.setProperty('--accent', `rgb(${moralColor(moral, isPlayful).join(',')})`);
+  }, [moral, isPlayful]);
 
   return (
     <CatalogContext value={catalog}>
@@ -36,6 +42,7 @@ export function App({ gateway, catalog, map, npcs }: Props) {
           map={map}
           npcs={npcs}
           lines={city.lines}
+          crisis={city.crisis}
           rollingSkill={city.rollingSkill}
           worldRef={worldRef}
           onGoToNpc={(npc, running) => worldRef.current?.goToNpc(npc, running)}

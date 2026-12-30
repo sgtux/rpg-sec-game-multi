@@ -1,6 +1,6 @@
 import type { EndReason } from '@/domain/entities/Career';
 import type { GameState } from '@/domain/entities/GameState';
-import { endingFor } from '@/domain/services/career';
+import { endingFor, roleTitle } from '@/domain/services/career';
 import { formatMoney } from '@/domain/services/money';
 import { useCatalog } from '../CatalogContext';
 import { ComicPage } from '../comic/ComicPage';
@@ -16,7 +16,8 @@ interface Props {
 }
 
 export function EndScene({ game, reason, onRestart }: Props) {
-  const ending = endingFor(reason, game.moral, useCatalog());
+  const catalog = useCatalog();
+  const ending = endingFor(reason, game.moral, catalog);
   const titleRef = useSceneFocus<HTMLHeadingElement>();
 
   return (
@@ -28,6 +29,9 @@ export function EndScene({ game, reason, onRestart }: Props) {
       {reason !== 'arrested' && game.heat >= 6 && (
         <p className="caption">A polícia ainda mantém o seu nome numa pasta.</p>
       )}
+      <p className="caption">
+        Último cargo: {roleTitle(game, catalog)}. Conceitos aprendidos: {game.notebook.length} de {Object.keys(catalog.lessons).length}.
+      </p>
       <div className="stats">
         <Stat label="dinheiro"><span className="money">{formatMoney(game.credits)}</span></Stat>
         <Stat label="reputação">{game.reputation}/10</Stat>

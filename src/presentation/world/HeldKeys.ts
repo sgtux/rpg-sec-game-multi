@@ -5,7 +5,8 @@ const KEYS: Record<string, Direction> = {
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
 };
 
-const isTyping = () => document.activeElement instanceof HTMLInputElement;
+/** O teclado está servindo a um campo ou a uma janela aberta, e não ao personagem. */
+const isTaken = () => document.activeElement instanceof HTMLInputElement || document.querySelector('dialog[open]') !== null;
 
 /** Direções pressionadas agora. Duas juntas andam na diagonal; entre opostas, a mais recente manda. */
 export class HeldKeys {
@@ -20,7 +21,7 @@ export class HeldKeys {
 
   /** Para onde andar, com comprimento 1 em qualquer direção, ou null. */
   get heading(): Position | null {
-    if (isTyping()) return null;
+    if (isTaken()) return null;
     const horizontal = this.held.filter((d) => d === 'left' || d === 'right').at(-1);
     const vertical = this.held.filter((d) => d === 'up' || d === 'down').at(-1);
     if (!horizontal && !vertical) return null;
@@ -32,7 +33,7 @@ export class HeldKeys {
 
   /** Espaço pressionado: correr. */
   get running(): boolean {
-    return this.space && !isTyping();
+    return this.space && !isTaken();
   }
 
   readonly clear = () => {
@@ -47,7 +48,7 @@ export class HeldKeys {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent) => {
-    if (isTyping() || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isTaken() || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === 'KeyE' && !event.repeat) this.onTalk();
     if (event.code === 'Space') {
       // Parado e com um botão em foco, o espaço continua servindo para acioná-lo.

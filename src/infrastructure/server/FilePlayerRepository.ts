@@ -1,5 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { upgradeGame } from '@/domain/services/upgradeGame';
 import type { PlayerRepository, SavedPlayer } from '@/application/ports/PlayerRepository';
 
 /** Um arquivo JSON por personagem. Pode dar lugar a um banco sem mudar o resto do servidor. */
@@ -12,7 +13,8 @@ export class FilePlayerRepository implements PlayerRepository {
   async load(accountId: string): Promise<SavedPlayer | null> {
     await this.pending.get(accountId);
     try {
-      return JSON.parse(await readFile(this.fileOf(accountId), 'utf8')) as SavedPlayer;
+      const saved = JSON.parse(await readFile(this.fileOf(accountId), 'utf8')) as SavedPlayer;
+      return { ...saved, game: upgradeGame(saved.game) };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw error;

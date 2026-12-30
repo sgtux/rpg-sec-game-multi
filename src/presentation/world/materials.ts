@@ -1,4 +1,9 @@
-import { DoubleSide, MeshBasicMaterial, MeshStandardMaterial, Vector3, type Material, type Texture } from 'three';
+import {
+  DataTexture, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, MeshToonMaterial, RedFormat, Vector3,
+  type Material, type MeshToonMaterialParameters, type Texture,
+} from 'three';
+import { playfulTexture } from './playfulSurfaces';
+import { isPlayful, perStyle } from './style';
 import { surface, type SurfaceId } from './surfaces';
 
 /** Acabamentos das peças modeladas em código. A cor vem de cada vértice. */
@@ -60,7 +65,26 @@ function withEffects<T extends Material>(material: T, { cutout = false, sway = 0
   return material;
 }
 
-const createFinishes = () => ({
+let steps: DataTexture | null = null;
+/** Luz em três degraus, como num desenho animado. */
+function toon(parameters: MeshToonMaterialParameters = {}) {
+  if (!steps) {
+    steps = new DataTexture(new Uint8Array([165, 215, 255]), 3, 1, RedFormat);
+    steps.needsUpdate = true;
+  }
+  return new MeshToonMaterial({ vertexColors: true, gradientMap: steps, ...parameters });
+}
+
+function createPlayfulFinishes(): Record<Finish, Material> {
+  const plain = withEffects(toon(), { cutout: true });
+  return {
+    matte: plain, gloss: plain, metal: plain, wood: plain,
+    glow: new MeshBasicMaterial({ vertexColors: true }),
+    leaf: withEffects(toon(), { cutout: true, sway: 0.012 }),
+  };
+}
+
+const createRealisticFinishes = (): Record<Finish, Material> => ({
   matte: withEffects(new MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { cutout: true }),
   gloss: withEffects(new MeshStandardMaterial({ vertexColors: true, roughness: 0.28 }), { cutout: true }),
   metal: withEffects(new MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.75 }), { cutout: true }),
@@ -72,27 +96,37 @@ const createFinishes = () => ({
   leaf: withEffects(
     new MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: DoubleSide }), { cutout: true, sway: 0.012 },
   ),
-}) satisfies Record<Finish, Material>;
+});
 
-let finishes: ReturnType<typeof createFinishes> | null = null;
-export const finishMaterials = () => (finishes ??= createFinishes());
+const finishes = perStyle(() => (isPlayful() ? createPlayfulFinishes() : createRealisticFinishes()));
+export const finishMaterials = () => finishes('all');
 
-let skin: MeshStandardMaterial | null = null;
+const skins = perStyle(() => (isPlayful() ? toon() : new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 })));
 /** Personagens nunca são recortados. */
-export const characterMaterial = () => (skin ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }));
+export const characterMaterial = () => skins('all');
 
 export const grassMaterial = () =>
-  withEffects(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: DoubleSide }), { sway: 0.16 });
+  withEffects(
+    isPlayful()
+      ? toon({ side: DoubleSide })
+      : new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: DoubleSide }),
+    { sway: 0.16 },
+  );
 
 /** Placa com luz própria, fraca o bastante para o brilho não borrar as letras. */
 export const signMaterial = (texture: Texture) =>
   withEffects(
-    new MeshStandardMaterial({ color: '#3a3a3a', map: texture, emissiveMap: texture, emissive: '#ffffff', emissiveIntensity: 0.62, roughness: 0.9 }),
+    new MeshStandardMaterial({ color: '#3a3a3a', map: texture, emissiveMap: texture, emissive: '#ffffff', emissiveIntensity: isPlayful() ? 0.85 : 0.62, roughness: 0.9 }),
     { cutout: true },
   );
 
+/** No visual infantil, piso e parede ficam mais escuros que os personagens, para eles se destacarem. */
+const SURFACE_SHADE = '#a19dbb';
+
 export const surfaceMaterial = (id: SurfaceId, { cutout = false } = {}) =>
   withEffects(
-    new MeshStandardMaterial({ ...surface(id), vertexColors: true, roughness: 1, metalness: id === 'metal' ? 0.45 : 0 }),
+    isPlayful()
+      ? toon({ map: playfulTexture(id), color: SURFACE_SHADE })
+      : new MeshStandardMaterial({ ...surface(id), vertexColors: true, roughness: 1, metalness: id === 'metal' ? 0.45 : 0 }),
     { cutout },
   );

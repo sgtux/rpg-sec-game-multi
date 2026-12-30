@@ -91,7 +91,7 @@ function Clothes({ outfit, palette }: { outfit: Outfit; palette: Palette }) {
   return (
     <>
       <path d={SHOULDERS} fill={palette.mid} stroke={INK} strokeWidth="3" />
-      <path d="M112 147L136 158Q174 170 178 225L104 225L118 180Z" fill={INK} opacity=".62" />
+      <path className="shade" d="M112 147L136 158Q174 170 178 225L104 225L118 180Z" fill={INK} opacity=".62" />
       {details[outfit]}
       <path d="M24 215Q29 173 65 160" fill="none" stroke={palette.glow} strokeWidth="2.4" strokeLinecap="round" />
     </>
@@ -165,7 +165,7 @@ export function Bust({ who, mood, palette }: CharacterProps) {
     <g transform="translate(-5 -2) scale(1.25)" strokeLinejoin="round">
       {back && <path d={back} fill={look.hairColor} stroke={INK} strokeWidth="2" />}
       <path d="M88 122L87 150L100 160L113 150L112 122Z" fill={look.skin} />
-      <path d="M88 128Q102 146 112 126L113 150L100 160L92 154Z" fill={INK} opacity=".6" />
+      <path className="shade" d="M88 128Q102 146 112 126L113 150L100 160L92 154Z" fill={INK} opacity=".6" />
       <Clothes outfit={look.outfit} palette={palette} />
       <path d={FACE} fill={look.skin} stroke={INK} strokeWidth="2" />
       {isShadowed ? (
@@ -175,7 +175,7 @@ export function Bust({ who, mood, palette }: CharacterProps) {
           <path d={FACE} fill={palette.light} opacity=".28" />
           <Eye x={86} mood={mood} iris={iris} />
           <Eye x={114} mood={mood} iris={iris} />
-          <path d={FACE_SHADOW} fill={INK} opacity=".6" />
+          <path className="shade" d={FACE_SHADOW} fill={INK} opacity=".6" />
           <circle cx="114" cy="96" r="2" fill={iris} />
           <g fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round">
             <path d={BROWS[mood]} strokeWidth="3" />

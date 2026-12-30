@@ -11,13 +11,13 @@ export const endings: GameCatalog['endings'] = {
     text: 'Às seis da manhã, a polícia bate na sua porta. Os rastros que você deixou, semana após semana, formaram um caminho inteiro até você. O equipamento é apreendido e a carreira acaba aqui.',
   },
   white: {
-    title: 'Diretor de Segurança',
+    title: 'Uma carreira de confiança',
     comic: [
       { shot: 'object', object: 'shield', tone: 'blue', set: 'servers', caption: 'Uma falha avisada de cada vez.' },
       { shot: 'bust', who: 'hero', mood: 'smile', tone: 'blue', set: 'meeting', speech: 'Vamos começar a reunião.' },
       { shot: 'back', tone: 'gold', set: 'city', caption: 'A cidade dorme tranquila.' },
     ],
-    text: 'Você chega à diretoria de segurança de uma grande empresa. Cada falha avisada e cada relatório honesto construíram uma reputação que dinheiro nenhum compra.',
+    text: 'Cada falha avisada e cada relatório honesto construíram uma reputação que dinheiro nenhum compra. As pessoas que você ensinou agora ensinam outras.',
   },
   grey: {
     title: 'Freelancer lendário',
@@ -29,7 +29,7 @@ export const endings: GameCatalog['endings'] = {
     text: 'Você nunca foi nem herói nem vilão. Trabalhou onde pagavam bem, quase sempre dentro da lei, e aprendeu a viver em um território sem placas.',
   },
   black: {
-    title: 'Chefe do submundo',
+    title: 'Dono do submundo',
     comic: [
       { shot: 'back', tone: 'red', set: 'city', fx: 'rain', caption: 'Tudo isto agora é seu.' },
       { shot: 'eyes', who: 'hero', mood: 'sinister', tone: 'red', thought: 'Exatamente como planejado.' },

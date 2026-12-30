@@ -9,6 +9,7 @@ import { oportunidadeComics } from './oportunidades';
 import { conviteComics } from './convites';
 import { recepcaoComics } from './recepcao';
 import { portariaComics } from './portaria';
+import { gestaoComics } from './gestao';
 import { eventoEspecialComics } from './eventosEspeciais';
 
 /** Roteiro dos quadrinhos, com as mesmas categorias da pasta `cards`. */
@@ -23,5 +24,6 @@ export const comics: Record<string, ComicPanel[]> = {
   ...conviteComics,
   ...recepcaoComics,
   ...portariaComics,
+  ...gestaoComics,
   ...eventoEspecialComics,
 };

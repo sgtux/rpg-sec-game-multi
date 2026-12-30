@@ -59,3 +59,10 @@
   .finale .frame svg{width:100%;height:210px;mask-image:linear-gradient(#000 72%,transparent)}
   .finale-body{padding:4px 12px 14px}
 }
+/* Celular deitado: quadros mais baixos, para as escolhas aparecerem logo. */
+@media (max-height:500px) and (orientation:landscape) and (min-width:641px){
+  .page{--gap:5px;padding:7px}
+  .page-head{padding:0 6px 2px}
+  .opening,.opening.of-1{grid-auto-rows:186px}
+  .finale{min-height:230px}
+}

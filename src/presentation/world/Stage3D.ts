@@ -1,6 +1,6 @@
 import {
-  ACESFilmicToneMapping, Color, DirectionalLight, Fog, HalfFloatType, HemisphereLight, MathUtils, PCFShadowMap,
-  PerspectiveCamera, PMREMGenerator, PointLight, Scene, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+  ACESFilmicToneMapping, Color, DirectionalLight, Fog, HalfFloatType, HemisphereLight, MathUtils, NeutralToneMapping,
+  PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Scene, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -10,8 +10,17 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { shared } from './materials';
 import type { LightSource } from './scenery';
+import { isPlayful } from './style';
 
-const NIGHT = '#0a0f18';
+const NIGHT = {
+  sky: '#0a0f18', toneMapping: ACESFilmicToneMapping, exposure: 1.15, environment: 0.22, bloom: 0.42, lamps: 1,
+  ambient: ['#8ea6d6', '#2b2620', 0.95], light: ['#a9c1ff', 1.7],
+} as const;
+/** Noite de desenho: azulada e sem breu, com os postes acesos. */
+const CARTOON_NIGHT = {
+  sky: '#100e2c', toneMapping: NeutralToneMapping, exposure: 1, environment: 0, bloom: 0.3, lamps: 0.3,
+  ambient: ['#8088ff', '#2c2560', 0.62], light: ['#c2c8ff', 1],
+} as const;
 const FIELD_OF_VIEW = 30;
 const PITCH = MathUtils.degToRad(50);
 /** Leve giro da câmera: mostra dois lados das coisas e mantém "para cima" quase reto na tela. */
@@ -40,7 +49,8 @@ export class Stage3D {
   private readonly labels = new CSS2DRenderer();
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
-  private readonly moon = new DirectionalLight('#a9c1ff', 1.7);
+  private readonly mood = isPlayful() ? CARTOON_NIGHT : NIGHT;
+  private readonly moon = new DirectionalLight(...this.mood.light);
   private readonly lamps: PointLight[] = [];
   private readonly target = new Vector3();
   private readonly offset = new Vector3();
@@ -51,21 +61,21 @@ export class Stage3D {
 
   constructor(private readonly parent: HTMLElement, private readonly sources: LightSource[]) {
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMapping = this.mood.toneMapping;
+    this.renderer.toneMappingExposure = this.mood.exposure;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.canvas = this.renderer.domElement;
     this.labels.domElement.className = 'actor-tags';
     parent.append(this.canvas, this.labels.domElement);
 
-    this.scene.background = new Color(NIGHT);
-    this.scene.fog = new Fog(NIGHT, 20, 40);
+    this.scene.background = new Color(this.mood.sky);
+    this.scene.fog = new Fog(this.mood.sky, 20, 40);
     const generator = new PMREMGenerator(this.renderer);
     this.scene.environment = generator.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.22;
+    this.scene.environmentIntensity = this.mood.environment;
     generator.dispose();
-    this.scene.add(new HemisphereLight('#8ea6d6', '#2b2620', 0.95));
+    this.scene.add(new HemisphereLight(...this.mood.ambient));
 
     this.moon.castShadow = true;
     this.moon.shadow.mapSize.set(2048, 2048);
@@ -81,7 +91,7 @@ export class Stage3D {
     }
 
     this.composer = new EffectComposer(this.renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
-    this.bloom = new UnrealBloomPass(new Vector2(1, 1), 0.42, 0.55, 1);
+    this.bloom = new UnrealBloomPass(new Vector2(1, 1), this.mood.bloom, 0.55, 1);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -147,7 +157,7 @@ export class Stage3D {
       lamp.color.set(color);
       lamp.distance = reach;
       // Some aos poucos perto do limite, para a troca de luzes não aparecer.
-      lamp.intensity = intensity * MathUtils.smoothstep(limit - found.distance, 0, 2.5);
+      lamp.intensity = this.mood.lamps * intensity * MathUtils.smoothstep(limit - found.distance, 0, 2.5);
     });
   }
 

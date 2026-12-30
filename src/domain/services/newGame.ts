@@ -2,7 +2,7 @@ import type { OriginId } from '../entities/Career';
 import type { GameCatalog } from '../entities/GameCatalog';
 import type { Character } from '../entities/GameState';
 import { SKILL_IDS, type Skills } from '../entities/Skill';
-import { STARTING_CREDITS, type GameDuration } from '../rules';
+import { STARTING_CREDITS, STARTING_ENERGY, type GameDuration } from '../rules';
 
 /** Personagem recém-criado, ainda sem carta sorteada. */
 export function createCharacter(
@@ -26,11 +26,17 @@ export function createCharacter(
     reputation: 0,
     heat: 0,
     moral: origin.moral,
+    energy: STARTING_ENERGY,
+    focus: 0,
     skills,
     items: [],
     seenCardIds: [],
     lastCardId: null,
     lastNpcId: null,
+    notebook: [],
+    scheduled: [],
+    bought: [],
+    lastCrisisWeek: null,
     log: [],
     moralHistory: [origin.moral],
     ethicalChoices: 0,
