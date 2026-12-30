@@ -1,5 +1,8 @@
-import type { BriefingExercise, BudgetExercise, Exercise, ExerciseReport, RiskExercise } from '../entities/Exercise';
+import type {
+  BriefingExercise, BudgetExercise, CapacityExercise, Exercise, ExerciseReport, RiskExercise,
+} from '../entities/Exercise';
 import type { GameCatalog } from '../entities/GameCatalog';
+import { checkCapacity } from './capacity';
 
 export function findExercise(catalog: GameCatalog, id: string): Exercise {
   const exercise = catalog.exercises[id];
@@ -49,6 +52,15 @@ function checkBriefing({ questions, needed }: BriefingExercise, answers: number[
   };
 }
 
+function checkPlan({ demand, plans }: CapacityExercise, answers: number[]): ExerciseReport | null {
+  const plan = plans[answers[0]];
+  if (answers.length !== 1 || !plan) return null;
+  const lines = checkCapacity(demand, plan);
+  if (lines.every(({ ok }) => ok)) return { passed: true, verdict: 'Atendeu ao pico', lines };
+  const better = plans.find((other) => checkCapacity(demand, other).every(({ ok }) => ok));
+  return { passed: false, verdict: `Não atendeu ao pico.${better ? ` Atenderia: “${better.name}”.` : ''}`, lines };
+}
+
 /** Corrige as respostas, ou devolve null se elas não formarem uma entrega válida. */
 export function checkExercise(exercise: Exercise, answers: number[]): ExerciseReport | null {
   switch (exercise.kind) {
@@ -58,6 +70,8 @@ export function checkExercise(exercise: Exercise, answers: number[]): ExerciseRe
       return checkRisks(exercise, answers);
     case 'briefing':
       return checkBriefing(exercise, answers);
+    case 'capacity':
+      return checkPlan(exercise, answers);
   }
 }
 

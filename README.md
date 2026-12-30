@@ -9,6 +9,7 @@ Versão multiplayer do Código Cinza, com a cidade em 3D vista de cima, como nos
 - **Revisão:** a cada quatro semanas, uma pergunta sobre algo já visto. Quem erra encontra a pergunta de novo.
 - **Preparo:** gastar energia antes de decidir dá +2 no teste. Comida e bebida recuperam a energia.
 - **Exercícios de gestão:** matriz de riscos, orçamento anual (o que fica de fora cobra a conta depois) e reunião com o conselho.
+- **Picos de acesso:** o jogador compara planos com números fictícios, e o jogo calcula se servidores, banco, prazo e custo atendem, e por quê.
 - **Crise em grupo:** até quatro pessoas, uma por papel, decidem as três etapas de um ataque de ransomware.
 
 ## Rodar
@@ -67,7 +68,7 @@ As regras, as situações e as partidas são as mesmas, e jogadores com visuais 
 - **Novo NPC:** edite `content/city/npcs.ts`. Cada carta comum precisa pertencer a exatamente um; o teste confere.
 - **Terminal:** uma opção com `terminal` no lugar de `check` abre um terminal simulado. As tarefas ficam em `content/terminals.ts` e os comandos em `domain/services/terminal`. Nada é executado na máquina: o servidor só interpreta o texto. Mais habilidade dá mais ações.
 - **Lições:** toda carta precisa de uma em `content/lessons`; o teste confere. As fontes ficam em `lessons/sources.ts`.
-- **Exercícios:** uma opção com `exercise` abre um exercício de `content/exercises.ts`. O teste confere se há solução.
+- **Exercícios:** uma opção com `exercise` abre um exercício de `content/exercises.ts`. O teste confere se há solução. Os de pico ficam em `content/capacity.ts`: basta informar os números, e as contas são de `domain/services/capacity.ts`.
 - **Lojas:** produtos e preços em `content/shops.ts`. O NPC com `shopId` abre a loja.
 - **Cargos:** experiência e salário em `content/levels.ts`. Os salários de gestão são estimativas do jogo.
 - **Partidas antigas:** `domain/services/upgradeGame.ts` completa os campos novos ao carregar.

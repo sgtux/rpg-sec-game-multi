@@ -32,6 +32,7 @@ export const EXERCISE_LABELS: Record<Exercise['kind'], string> = {
   budget: 'Exercício: montar um orçamento',
   risks: 'Exercício: avaliar riscos',
   briefing: 'Exercício: responder ao conselho',
+  capacity: 'Exercício: dimensionar o sistema',
 };
 
 const ALIGNMENT_LABELS: Record<Alignment, string> = {

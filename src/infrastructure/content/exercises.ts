@@ -1,9 +1,11 @@
 import type { Exercise } from '@/domain/entities/Exercise';
+import { capacityExercises } from './capacity';
 
 const [LOW, MEDIUM, HIGH] = [0, 1, 2];
 const [REDUCE, TRANSFER, AVOID, ACCEPT] = [0, 1, 2, 3];
 
 export const exercises: Record<string, Exercise> = {
+  ...capacityExercises,
   matriz: {
     kind: 'risks',
     briefing: 'Classifique cada risco e escolha o tratamento. São dois pontos por risco: um pela classificação e um pelo tratamento. Você precisa de 6 dos 10 pontos.',

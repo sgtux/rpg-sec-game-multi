@@ -3,12 +3,14 @@ import { City, type CityPlayer } from '@/application/city/City';
 import { startGame, type NewGameInput } from '@/application/usecases/startGame';
 import { npcStatus } from '@/application/usecases/talkToNpc';
 import { CRISIS_ROLES } from '@/domain/entities/Crisis';
+import type { CapacityExercise } from '@/domain/entities/Exercise';
 import type { GameState, Scene } from '@/domain/entities/GameState';
 import { MAX_METER, PREPARE_BONUS, PREPARE_COST, STARTING_ENERGY } from '@/domain/rules';
 import { drawScheduled, findCard } from '@/domain/services/deck';
 import { checkExercise, consequencesOf } from '@/domain/services/exercise';
 import { drawReview } from '@/domain/services/notebook';
 import { upgradeGame } from '@/domain/services/upgradeGame';
+import { capacityExercises } from '@/infrastructure/content/capacity';
 import { catalog } from '@/infrastructure/content/catalog';
 import { cityMap } from '@/infrastructure/content/city/map';
 import { npcs } from '@/infrastructure/content/city/npcs';
@@ -99,6 +101,28 @@ describe('exercícios', () => {
         expect(checkExercise(exercise, [0, 0])).toBeNull();
       }
     }
+  });
+
+  it('de pico têm um só plano que atende, e explicam por que os outros falham', () => {
+    for (const [id, exercise] of Object.entries(capacityExercises)) {
+      const reports = exercise.plans.map((_, i) => checkExercise(exercise, [i])!);
+      expect(reports.filter(({ passed }) => passed), id).toHaveLength(1);
+      for (const { passed, lines } of reports) expect(lines.every(({ ok }) => ok), id).toBe(passed);
+      expect(checkExercise(exercise, [])).toBeNull();
+    }
+  });
+
+  it('de pico acham o gargalo, a falha e a espera na fila', () => {
+    const { picoloja, picoinscricao, picopagamento } = capacityExercises;
+    const okLines = (exercise: CapacityExercise, plan: number) => checkExercise(exercise, [plan])!.lines.map(({ ok }) => ok);
+    // Servidores sobrando não salvam um banco no limite.
+    expect(okLines(picoloja, 1)).toEqual([true, false, true, true]);
+    // A conta exata não sobrevive à queda de um servidor.
+    expect(okLines(picopagamento, 0)).toEqual([false, true, true, true]);
+    // (900 − 180) pedidos/s por 10 min, atendidos a 180/s.
+    expect(checkExercise(picoinscricao, [3])!.lines[1].text).toContain('até 40 min');
+    const impatient = { ...picoinscricao, demand: { ...picoinscricao.demand, maxWait: 39 } };
+    expect(okLines(impatient, 3)).toEqual([true, false, true, true]);
   });
 
   it('o que fica fora do orçamento cobra a conta semanas depois', () => {

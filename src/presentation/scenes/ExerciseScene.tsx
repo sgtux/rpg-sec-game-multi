@@ -1,9 +1,10 @@
 import { useState, type SubmitEvent } from 'react';
 import {
   IMPACTS, LIKELIHOODS, TREATMENTS,
-  type BriefingExercise, type BudgetExercise, type Exercise, type ExerciseReport, type RiskExercise,
+  type BriefingExercise, type BudgetExercise, type CapacityExercise, type Exercise, type ExerciseReport, type RiskExercise,
 } from '@/domain/entities/Exercise';
 import { budgetCost } from '@/domain/services/exercise';
+import { formatMoney } from '@/domain/services/money';
 import { useSceneFocus } from '../hooks/useSceneFocus';
 
 interface OptionsProps {
@@ -147,6 +148,54 @@ function BriefingForm({ exercise, onSubmit }: FormProps<BriefingExercise>) {
   );
 }
 
+const perSecond = (value: number) => `${value.toLocaleString('pt-BR')}/s`;
+const inDays = (days: number) => `${days} ${days === 1 ? 'dia' : 'dias'}`;
+
+function CapacityForm({ exercise, onSubmit }: FormProps<CapacityExercise>) {
+  const { answers, answer, handleSubmit } = useAnswers(1, onSubmit);
+  const { normal, peak, hostile, minutes, failures, maxWait, deadline, budget } = exercise.demand;
+  const facts = [
+    ['Dia comum', perSecond(normal)],
+    ['Pico previsto', perSecond(peak)],
+    ...(hostile ? [['Robôs no pico', perSecond(hostile)]] : []),
+    ['Duração', `${minutes} min`],
+    ...(maxWait ? [['Espera aceitável', `${maxWait} min`]] : []),
+    ...(failures ? [['Servidores que podem cair', String(failures)]] : []),
+    ['Prazo', inDays(deadline)],
+    ['Orçamento', formatMoney(budget)],
+  ];
+  return (
+    <form onSubmit={handleSubmit}>
+      <dl className="facts">
+        {facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <fieldset className="options plans">
+        <legend>Qual plano atende?</legend>
+        {exercise.plans.map((plan, i) => (
+          <label key={plan.name}>
+            <input type="radio" name="plan" required checked={answers[0] === i} onChange={() => answer(0, i)} />
+            <span>
+              <b>{plan.name}</b>
+              {plan.description}
+              <small>
+                {plan.servers} × {perSecond(plan.perServer)} nos servidores · banco: {perSecond(plan.database)}
+                {plan.cached ? ` · cache: ${plan.cached}%` : ''}
+                {plan.filtered ? ` · barra ${plan.filtered}% dos robôs` : ''}
+                {plan.queue ? ' · com fila' : ''}
+                {` · pronto em ${inDays(plan.days)} · ${formatMoney(plan.cost)}`}
+              </small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="sheet-foot">
+        <p>Compare cada parte do plano com o pico.</p>
+        <button className="btn" type="submit">Aplicar o plano</button>
+      </div>
+    </form>
+  );
+}
+
 function ExerciseForm({ exercise, onSubmit }: FormProps<Exercise>) {
   switch (exercise.kind) {
     case 'budget':
@@ -155,6 +204,8 @@ function ExerciseForm({ exercise, onSubmit }: FormProps<Exercise>) {
       return <RiskForm exercise={exercise} onSubmit={onSubmit} />;
     case 'briefing':
       return <BriefingForm exercise={exercise} onSubmit={onSubmit} />;
+    case 'capacity':
+      return <CapacityForm exercise={exercise} onSubmit={onSubmit} />;
   }
 }
 
@@ -171,7 +222,7 @@ function Report({ report, onFinish }: { report: ExerciseReport; onFinish: () => 
         ))}
       </ul>
       <div className="sheet-foot">
-        <p><b>{report.passed ? 'Aprovado' : 'Não convenceu'}</b></p>
+        <p><b>{report.verdict ?? (report.passed ? 'Aprovado' : 'Não convenceu')}</b></p>
         <button ref={finishRef} className="btn" type="button" onClick={onFinish}>Ver o que aconteceu</button>
       </div>
     </>
@@ -186,7 +237,7 @@ interface Props {
   onFinish: () => void;
 }
 
-/** Tarefa de gestão. O servidor corrige; aqui só se preenche e se lê a correção. */
+/** Tarefa de gestão ou de arquitetura. O servidor corrige; aqui só se preenche e se lê a correção. */
 export function ExerciseScene({ title, exercise, report, onSubmit, onFinish }: Props) {
   const titleRef = useSceneFocus<HTMLHeadingElement>();
   return (

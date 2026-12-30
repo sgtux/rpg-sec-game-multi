@@ -107,7 +107,7 @@
 [data-layout=infantil] .takeaway{background:#1d4a50;border-radius:22px;padding:18px 20px}
 [data-layout=infantil] .takeaway h3{font-weight:600;font-size:1.3rem}
 [data-layout=infantil] .lesson{font-size:1.02rem}
-[data-layout=infantil] .products li,[data-layout=infantil] .investments li,[data-layout=infantil] .report li,[data-layout=infantil] .questions li,[data-layout=infantil] .sheet-foot,[data-layout=infantil] .pillar{border-color:var(--line)}
+[data-layout=infantil] .products li,[data-layout=infantil] .investments li,[data-layout=infantil] .plans label,[data-layout=infantil] .report li,[data-layout=infantil] .questions li,[data-layout=infantil] .sheet-foot,[data-layout=infantil] .pillar{border-color:var(--line)}
 [data-layout=infantil] .page .shop-greeting{background:#3f3a8c;padding:10px 18px}
 [data-layout=infantil] .page .shop-greeting::before{border-bottom-color:#3f3a8c}
 [data-layout=infantil] .page .people,[data-layout=infantil] .page .side,[data-layout=infantil] .page .diary{border:0;padding:0;margin:0;background:none;border-radius:0}

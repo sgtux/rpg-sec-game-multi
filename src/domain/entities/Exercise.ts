@@ -62,9 +62,56 @@ export interface BriefingExercise {
   needed: number;
 }
 
-export type Exercise = BudgetExercise | RiskExercise | BriefingExercise;
+/** O pico que o sistema precisa aguentar. Os acessos são por segundo. */
+export interface Demand {
+  normal: number;
+  /** Total no auge, incluindo `hostile`. */
+  peak: number;
+  /** Parte do pico que vem de robôs. */
+  hostile?: number;
+  /** Duração do auge, em minutos. */
+  minutes: number;
+  /** Servidores que podem cair durante o pico. */
+  failures: number;
+  /** Espera aceitável, em minutos, para quem ficar numa fila. */
+  maxWait?: number;
+  /** Dias até o pico. */
+  deadline: number;
+  budget: number;
+}
+
+export interface CapacityPlan {
+  name: string;
+  description: string;
+  servers: number;
+  /** Acessos por segundo que cada servidor atende. */
+  perServer: number;
+  /** Consultas por segundo que o banco de dados aguenta. */
+  database: number;
+  /** Porcentagem dos acessos que o cache responde sem ir ao banco. */
+  cached?: number;
+  /** Porcentagem dos robôs barrada antes dos servidores. */
+  filtered?: number;
+  /** O que passar do limite do banco espera numa fila, em vez de dar erro. */
+  queue?: boolean;
+  /** Dias para ficar pronto. */
+  days: number;
+  cost: number;
+}
+
+/** Escolher um plano para um pico de acesso. A resposta é o índice do plano, e as contas dizem se ele atende. */
+export interface CapacityExercise {
+  kind: 'capacity';
+  briefing: string;
+  demand: Demand;
+  plans: CapacityPlan[];
+}
+
+export type Exercise = BudgetExercise | RiskExercise | BriefingExercise | CapacityExercise;
 
 export interface ExerciseReport {
   passed: boolean;
+  /** Conclusão própria do exercício, no lugar da genérica. */
+  verdict?: string;
   lines: { ok: boolean; text: string }[];
 }

@@ -37,6 +37,13 @@
 .options input{flex:none}
 .options.inline{display:flex;flex-wrap:wrap;gap:2px 18px}
 .options.inline legend{float:left;width:112px;font-weight:500;font-size:.9rem;padding:5px 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 18px}
+.facts dt{font-size:.85rem}
+.facts dd{font-family:var(--mono);font-weight:600}
+.plans label{align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid #b9b3a5}
+.plans legend{padding-bottom:8px}
+.plans b,.plans small{display:block}
+.plans small{margin-top:4px;line-height:1.45}
 .report li{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:10px 0;line-height:1.45;font-size:.94rem}
 .report li>b{color:#a3211b}
 .report li.ok>b{color:#1d6138}

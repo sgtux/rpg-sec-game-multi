@@ -27,6 +27,10 @@ export function solve(exercise: Exercise): number[] | null {
   if (exercise.kind === 'briefing') {
     return exercise.questions.map(({ options }) => options.findIndex(({ good }) => good));
   }
+  if (exercise.kind === 'capacity') {
+    const best = exercise.plans.findIndex((_, i) => checkExercise(exercise, [i])?.passed);
+    return best < 0 ? null : [best];
+  }
   for (let mask = 0; mask < 2 ** exercise.investments.length; mask++) {
     const chosen = exercise.investments.flatMap((_, i) => (mask & (1 << i) ? [i] : []));
     if (checkExercise(exercise, chosen)?.passed) return chosen;
@@ -37,6 +41,7 @@ export function solve(exercise: Exercise): number[] | null {
 /** Entrega válida qualquer, sem pensar. */
 const careless = (exercise: Exercise): number[] => {
   if (exercise.kind === 'budget') return [];
+  if (exercise.kind === 'capacity') return [0];
   return Array<number>(exercise.kind === 'risks' ? exercise.risks.length * 3 : exercise.questions.length).fill(0);
 };
 

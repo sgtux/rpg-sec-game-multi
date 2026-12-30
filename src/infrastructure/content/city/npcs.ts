@@ -1,6 +1,7 @@
 import type { Card } from '@/domain/entities/Card';
 import type { Npc } from '@/domain/entities/World';
 import { aprendizadoCards } from '../cards/aprendizado';
+import { arquiteturaCards } from '../cards/arquitetura';
 import { conviteCards } from '../cards/convites';
 import { criseCards } from '../cards/crises';
 import { dilemaCards } from '../cards/dilemas';
@@ -33,7 +34,7 @@ export const npcs: Npc[] = [
     position: { x: 36, y: 6 },
     facing: 'down',
     outfit: 'colete',
-    cardIds: idsOf(criseCards, redeCards, continuidadeCards),
+    cardIds: idsOf(criseCards, redeCards, continuidadeCards, arquiteturaCards),
     busyLine: 'Por enquanto está tudo no ar. Dê uma volta e passe aqui depois.',
   },
   {
