@@ -6,6 +6,7 @@ import { CatalogContext } from './CatalogContext';
 import { CityScreen } from './city/CityScreen';
 import { useFeature } from './features';
 import { useCity } from './hooks/useCity';
+import { enterLandscape, leaveLandscape } from './landscape';
 import { Intro } from './scenes/Intro';
 import { moralColor } from './theme/moralColor';
 import type { WorldHandle } from './world/WorldView';
@@ -48,7 +49,10 @@ export function App({ gateway, catalog, map, npcs }: Props) {
           onGoToNpc={(npc, running) => worldRef.current?.goToNpc(npc, running)}
           onChoose={city.choose}
           onProceed={city.proceed}
-          onLeave={city.leave}
+          onLeave={() => {
+            leaveLandscape();
+            city.leave();
+          }}
         />
       )}
       <Intro
@@ -56,8 +60,14 @@ export function App({ gateway, catalog, map, npcs }: Props) {
         lobby={city.lobby}
         notice={city.notice}
         savedGame={city.savedGame}
-        onStart={(input) => void city.enter(input)}
-        onContinue={() => void city.enter()}
+        onStart={(input) => {
+          void enterLandscape();
+          void city.enter(input);
+        }}
+        onContinue={() => {
+          void enterLandscape();
+          void city.enter();
+        }}
         onRetry={() => void city.check()}
       />
     </CatalogContext>

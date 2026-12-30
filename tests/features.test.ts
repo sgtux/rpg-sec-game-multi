@@ -4,6 +4,7 @@ import { suggestNpc } from '@/application/usecases/suggestNpc';
 import { catalog } from '@/infrastructure/content/catalog';
 import { npcs } from '@/infrastructure/content/city/npcs';
 import { resolveFeature } from '@/presentation/features';
+import { readStick } from '@/presentation/world/stick';
 
 describe('chave do visual infantil', () => {
   const resolve = (search: string, stored: string | null, build?: string) =>
@@ -35,5 +36,16 @@ describe('guia', () => {
   it('sugere comer quando a energia acaba, e nunca fica sem sugestão', () => {
     expect(suggestNpc({ ...game, energy: 2 }, npcs)).toMatchObject({ reason: 'food', npc: { id: 'jorge' } });
     expect(suggestNpc({ ...game, seenCardIds: catalog.cards.map(({ id }) => id) }, npcs)?.reason).toBe('learn');
+  });
+});
+
+describe('manche de toque', () => {
+  it('ignora o dedo parado, anda em qualquer direção e corre na borda', () => {
+    expect(readStick(3, 3, 40)).toBeNull();
+    expect(readStick(20, 0, 40)).toEqual({ x: 1, y: 0, running: false });
+    const diagonal = readStick(-60, 60, 40)!;
+    expect(diagonal.running).toBe(true);
+    expect(Math.hypot(diagonal.x, diagonal.y)).toBeCloseTo(1);
+    expect(diagonal.x).toBeCloseTo(-diagonal.y);
   });
 });

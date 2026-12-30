@@ -8,10 +8,12 @@ import {
 } from '@/domain/services/movement';
 import { Actor } from './Actor';
 import { floorHeight } from './ground';
-import { HeldKeys } from './HeldKeys';
+import { HeldKeys, isTaken } from './HeldKeys';
 import { shared } from './materials';
 import { createScenery, lightSources } from './scenery';
 import { Stage3D } from './Stage3D';
+import type { Stick } from './stick';
+import { TOUCH } from '../landscape';
 
 /** Intervalo máximo entre dois cliques, ou toques, para correr. */
 const DOUBLE_CLICK_MS = 350;
@@ -29,6 +31,8 @@ export interface CitySceneOptions {
   connection: CityConnection;
   map: WorldMap;
   npcs: Npc[];
+  /** Avisa quando muda quem está ao alcance de uma conversa. */
+  onNearby: (npc: Npc | null) => void;
 }
 
 /**
@@ -51,6 +55,9 @@ export class CityScene {
   private runPath = false;
   private lastClickAt = -Infinity;
   private npcToTalk: Npc | null = null;
+  /** Manche dos controles de toque. */
+  private stick: Stick | null = null;
+  private nearby: Npc | null = null;
   private sequence = 0;
   /** Avisos ainda sem resposta do servidor. */
   private readonly pending = new Map<number, Position>();
@@ -95,6 +102,10 @@ export class CityScene {
     (this.players.get(speakerId) ?? this.npcActors.get(speakerId))?.say(text);
   }
 
+  setStick(stick: Stick | null) {
+    this.stick = stick;
+  }
+
   /** Vai até o NPC, andando ou correndo, e abre a conversa ao chegar. */
   goToNpc(npc: Npc, running = false) {
     if (!this.self || !this.isFree) return;
@@ -112,6 +123,7 @@ export class CityScene {
       this.advance(this.self, Math.min(delta, MAX_ADVANCE_MS));
       if (now - this.reportedAt >= REPORT_MS) this.report(this.self, now);
     }
+    this.watchNearby();
     for (const actor of this.players.values()) {
       if (actor !== this.self) actor.playBack(now);
       actor.update(delta);
@@ -129,8 +141,18 @@ export class CityScene {
     return Math.hypot(this.velocity.x, this.velocity.y);
   }
 
+  /** Para onde os comandos mandam andar, no mapa. As teclas seguem as ruas; o manche segue a tela, que é girada. */
+  private get heading(): Position | null {
+    if (this.keys.heading) return this.keys.heading;
+    if (!this.stick || isTaken()) return null;
+    const { x, y } = this.stick;
+    // Eixo horizontal da tela, visto no chão.
+    const right = new Vector3().setFromMatrixColumn(this.stage.camera.matrixWorld, 0).setY(0).normalize();
+    return { x: right.x * x - right.z * y, y: right.z * x + right.x * y };
+  }
+
   private advance(self: Actor, delta: number) {
-    const held = this.keys.heading;
+    const held = this.heading;
     if (held) this.stop();
     if (this.path.length) {
       this.followPath(self, delta);
@@ -148,7 +170,7 @@ export class CityScene {
 
   /** Anda livremente na direção pedida, ganhando e perdendo velocidade aos poucos. */
   private steer(self: Actor, held: Position | null, delta: number) {
-    const speed = held ? (this.keys.running ? RUN_SPEED : WALK_SPEED) : 0;
+    const speed = held ? (this.keys.running || this.stick?.running ? RUN_SPEED : WALK_SPEED) : 0;
     const change = 1 - Math.exp(-delta / INERTIA_MS);
     this.velocity = {
       x: this.velocity.x + ((held?.x ?? 0) * speed - this.velocity.x) * change,
@@ -234,6 +256,8 @@ export class CityScene {
       this.goToNpc(npc, running);
       return;
     }
+    // Com o manche na tela, um toque no chão costuma ser sem querer.
+    if (window.matchMedia(TOUCH).matches) return;
     const point = raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3());
     if (!point) return;
     const { map, npcs } = this.options;
@@ -242,10 +266,21 @@ export class CityScene {
     if (goal) this.startPath(pathTo(map, npcs, this.self.position, goal), goal, null, running);
   };
 
-  private talkToNearby() {
-    if (!this.self || !this.isFree) return;
+  private findNearby(): Npc | null {
+    if (!this.self || !this.isFree) return null;
     const { position } = this.self;
-    const npc = this.options.npcs.find((n) => canTalkTo(position, n));
+    return this.options.npcs.find((n) => canTalkTo(position, n)) ?? null;
+  }
+
+  private watchNearby() {
+    const npc = this.findNearby();
+    if (npc === this.nearby) return;
+    this.nearby = npc;
+    this.options.onNearby(npc);
+  }
+
+  talkToNearby() {
+    const npc = this.findNearby();
     if (npc) this.goToNpc(npc);
   }
 

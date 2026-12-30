@@ -4,6 +4,7 @@ import type { CrisisView } from '@/domain/entities/Crisis';
 import type { GameState } from '@/domain/entities/GameState';
 import type { SkillId } from '@/domain/entities/Skill';
 import type { Npc, WorldMap } from '@/domain/entities/World';
+import { RotateNotice } from '../components/RotateNotice';
 import { useFeature } from '../features';
 import type { LoggedLine } from '../hooks/useCity';
 import { Stage } from '../scenes/Stage';
@@ -77,6 +78,8 @@ export function CityScreen({
       )}
       {dialog === 'notebook' && <NotebookDialog character={game} onClose={() => setDialog(null)} />}
       {dialog === 'crisis' && <CrisisDialog connection={connection} view={crisis} lines={lines} onClose={() => setDialog(null)} />}
+      {/* A chave o reabre depois de cada janela, para continuar na frente. */}
+      <RotateNotice key={`${game.week}-${game.scene.type}-${dialog}`} />
     </>
   );
 }

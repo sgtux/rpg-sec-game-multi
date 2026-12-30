@@ -5,8 +5,8 @@ const KEYS: Record<string, Direction> = {
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
 };
 
-/** O teclado está servindo a um campo ou a uma janela aberta, e não ao personagem. */
-const isTaken = () => document.activeElement instanceof HTMLInputElement || document.querySelector('dialog[open]') !== null;
+/** Os comandos estão servindo a um campo ou a uma janela aberta, e não ao personagem. */
+export const isTaken = () => document.activeElement instanceof HTMLInputElement || document.querySelector('dialog[open]') !== null;
 
 /** Direções pressionadas agora. Duas juntas andam na diagonal; entre opostas, a mais recente manda. */
 export class HeldKeys {

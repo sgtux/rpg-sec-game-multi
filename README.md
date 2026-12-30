@@ -36,6 +36,12 @@ Os dois modos aceitam conexões de fora. Descubra o IP desta máquina com `hostn
 
 Se não abrir, libere a porta no firewall. O tráfego vai sem criptografia: use só em rede de confiança e, para publicar na internet, rode `pnpm build` e `pnpm start` atrás de um proxy com HTTPS.
 
+### No celular
+
+- **Andar:** arraste a esfera à esquerda; até a borda, o personagem corre.
+- **Falar:** o botão aparece à direita quando há alguém perto. Tocar na pessoa também funciona; tocar no chão, não.
+- **Tela deitada:** ao entrar, o jogo pede tela cheia e trava na horizontal. Onde o navegador não permite, como no iPhone, um aviso pede para girar o aparelho.
+
 ## Visual infantil
 
 O jogo tem dois visuais, trocados pela chave **Visual infantil** na tela inicial e no topo da cidade, a qualquer momento da partida:

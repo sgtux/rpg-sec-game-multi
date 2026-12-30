@@ -68,7 +68,7 @@
 @media (max-height:500px) and (orientation:landscape){
   .city{grid-template:auto minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"bar" "world";gap:4px;padding:4px max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
   .city-bar{flex-wrap:nowrap}
-  .city>.chat{grid-area:world;z-index:1;place-self:end start;width:min(300px,42%);margin:8px;padding:0;gap:4px;border:0;background:none;pointer-events:none}
+  .city>.chat{grid-area:world;z-index:1;place-self:start;width:min(300px,42%);margin:8px;padding:0;gap:4px;border:0;background:none;pointer-events:none}
   .city>.chat ol{max-height:3em;overflow:hidden;font-size:.8rem;text-shadow:0 1px 3px #000,0 0 2px #000}
   .city>.chat form{pointer-events:auto}
   .city>.chat :is(input,.btn){background:rgba(8,11,16,.8)}
